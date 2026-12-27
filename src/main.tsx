@@ -51,27 +51,6 @@ const extraNodes:Node[]=[
 ];
 const allNodes=[...nodes,...extraNodes];
 
-const extraNodes:Node[]=[
-{id:'cdn',name:'CDN',cat:'access',desc:'把静态内容缓存到离用户更近的边缘节点，减少源站压力。',analogy:'离用户最近的分店',metrics:['命中率','边缘延迟'],deps:['dns'],links:['elb'],faults:[]},
-{id:'az',name:'可用区',cat:'network',desc:'同一区域内相互隔离的机房单元，用于高可用部署。',analogy:'同城不同园区',metrics:['可用区健康','跨区流量'],deps:['vpc'],links:['subnet'],faults:[]},
-{id:'igw',name:'Internet Gateway',cat:'network',desc:'连接 VPC 与互联网的网关，让公网流量有出口和入口。',analogy:'园区大门',metrics:['入站流量','出站流量'],deps:['vpc'],links:['eip'],faults:[]},
-{id:'acl',name:'网络 ACL',cat:'security',desc:'作用于子网边界的无状态访问控制列表。',analogy:'街区总门禁',metrics:['拒绝数','规则命中'],deps:['subnet'],links:['route'],faults:[]},
-{id:'container',name:'容器',cat:'compute',desc:'把应用和运行环境打包成可移植的进程隔离单元。',analogy:'标准化集装箱',metrics:['重启次数','CPU','内存'],deps:['ecs1'],links:['k8s'],faults:[]},
-{id:'k8s',name:'Kubernetes',cat:'compute',desc:'负责容器编排、服务发现、滚动发布和自动扩缩容。',analogy:'集装箱调度中心',metrics:['Pod状态','副本数','调度延迟'],deps:['container'],links:['app'],faults:[]},
-{id:'es',name:'Elasticsearch',cat:'data',desc:'面向搜索和日志分析的分布式文档索引服务。',analogy:'全文检索图书馆',metrics:['查询延迟','分片健康','写入速率'],deps:['vpc'],links:['app'],faults:[]},
-{id:'mq',name:'消息队列',cat:'data',desc:'用异步消息解耦生产者和消费者，削峰填谷。',analogy:'排队取号系统',metrics:['堆积量','消费速率','发送失败'],deps:['vpc'],links:['app'],faults:[]},
-{id:'disk',name:'云硬盘',cat:'storage',desc:'挂载到 ECS 的块存储，保存操作系统和应用数据。',analogy:'服务器硬盘',metrics:['IOPS','吞吐','使用率'],deps:['ecs1'],links:['ecs1'],faults:[]},
-{id:'file',name:'文件存储',cat:'storage',desc:'多台计算资源可同时挂载的共享文件系统。',analogy:'团队共享文件夹',metrics:['吞吐','连接数','容量'],deps:['vpc'],links:['ecs1','app'],faults:[]},
-{id:'backup',name:'数据库备份',cat:'storage',desc:'为数据库保存可恢复的时间点副本。',analogy:'账本复印件',metrics:['备份成功率','保留天数','恢复时间'],deps:['rds'],links:['obs'],faults:[]},
-{id:'waf',name:'WAF',cat:'security',desc:'在应用入口拦截 SQL 注入、XSS 和恶意请求。',analogy:'智能安检门',metrics:['拦截数','误报率','规则命中'],deps:['elb'],links:['user','elb'],faults:[]},
-{id:'iam',name:'IAM',cat:'security',desc:'统一管理用户、角色和云资源访问权限。',analogy:'身份与钥匙管理处',metrics:['登录失败','权限拒绝','密钥使用'],deps:[],links:['vpc','rds'],faults:[]},
-{id:'kms',name:'KMS',cat:'security',desc:'集中托管和使用加密密钥，保护数据机密性。',analogy:'保险库钥匙柜',metrics:['加解密次数','密钥调用失败'],deps:['iam'],links:['rds','obs'],faults:[]},
-{id:'firewall',name:'云防火墙',cat:'security',desc:'在网络边界集中执行东西向和南北向流量策略。',analogy:'园区总防火墙',metrics:['拦截数','策略命中','吞吐'],deps:['vpc'],links:['user'],faults:[]},
-{id:'cloudmon',name:'云监控',cat:'ops',desc:'汇总云资源指标、事件和健康状态。',analogy:'园区监控中心',metrics:['采集成功率','告警数','延迟'],deps:[],links:['prom'],faults:[]},
-{id:'logs',name:'日志服务',cat:'ops',desc:'集中采集、检索和保留应用及云资源日志。',analogy:'全园区监控录像',metrics:['日志量','检索延迟','采集丢失'],deps:['app'],links:['grafana'],faults:[]},
-{id:'alerts',name:'告警系统',cat:'ops',desc:'根据指标、日志和事件规则通知责任人。',analogy:'火警广播系统',metrics:['告警触发','恢复时间','通知成功率'],deps:['prom','logs'],links:['grafana'],faults:[]}
-];
-const allNodes=[...nodes,...extraNodes];
 
 const edgePairs=[['user','dns'],['dns','eip'],['eip','elb'],['elb','ecs1'],['elb','ecs2'],['ecs1','nginx'],['ecs2','nginx'],['nginx','app'],['app','redis'],['redis','rds'],['app','rds'],['app','dds'],['app','obs'],['vpc','subnet'],['vpc','route'],['vpc','sg'],['route','nat']];
 const positions:Record<string,[number,number]>={user:[40,160],dns:[180,160],eip:[320,160],elb:[460,160],ecs1:[640,100],ecs2:[640,230],nginx:[820,160],app:[980,160],redis:[1140,80],rds:[1140,230],vpc:[420,380],subnet:[600,380],route:[780,380],sg:[960,380],nat:[1140,380],dds:[980,520],obs:[1140,520],prom:[650,560],grafana:[830,560]};
