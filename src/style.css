@@ -36,3 +36,10 @@
 .resource-card::before,.overview-card::before,.flow-node::before{z-index:-1!important}
 .resource-card>*,.overview-card>*,.flow-node>*{position:relative;z-index:3!important;text-shadow:0 1px 0 rgba(255,255,255,.55)}
 .resource-card h2,.resource-card strong,.resource-card p,.resource-card em,.resource-card .badge,.overview-card h3,.overview-card b,.overview-card p,.overview-card span,.flow-node small{color:inherit;opacity:1}
+
+/* Geometry belongs only to ::before; never distort the layout/text container */
+.resource-card,.overview-card,.flow-node{clip-path:none!important;border-radius:12px!important;transform:none}
+.resource-card.current,.overview-card.current,.flow-node.current{transform:translateY(-10px) scale(1.06)}
+.resource-card::before,.overview-card::before,.flow-node::before{transform:none!important}
+.resource-card h2,.resource-card strong,.resource-card p,.resource-card em,.overview-card h3,.overview-card b,.overview-card p,.flow-node,.flow-node small{text-align:left;writing-mode:horizontal-tb;white-space:normal;word-break:normal}
+.flow-node{align-self:stretch;display:block}
