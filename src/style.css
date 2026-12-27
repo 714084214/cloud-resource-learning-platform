@@ -43,3 +43,9 @@
 .resource-card::before,.overview-card::before,.flow-node::before{transform:none!important}
 .resource-card h2,.resource-card strong,.resource-card p,.resource-card em,.overview-card h3,.overview-card b,.overview-card p,.flow-node,.flow-node small{text-align:left;writing-mode:horizontal-tb;white-space:normal;word-break:normal}
 .flow-node{align-self:stretch;display:block}
+
+/* Final silhouette layering: stable across browsers */
+.resource-card,.overview-card,.flow-node{isolation:isolate;position:relative;background:transparent!important;clip-path:none!important;border-radius:12px!important;transform:none}
+.resource-card::before,.overview-card::before,.flow-node::before{z-index:0!important;inset:7px;transform:none!important}
+.resource-card>*,.overview-card>*,.flow-node>*{position:relative;z-index:1!important}
+.resource-card.current,.overview-card.current,.flow-node.current{transform:translateY(-10px) scale(1.06)}
