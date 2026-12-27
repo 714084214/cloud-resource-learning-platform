@@ -50,7 +50,8 @@ const extraNodes:Node[]=[
  {id:'alerts',name:'告警系统',cat:'ops',desc:'根据指标、日志和事件规则通知责任人。',analogy:'火警广播系统',metrics:['告警触发','恢复时间','通知成功率'],deps:['prom','logs'],links:['grafana'],faults:[]}
 ];
 const allNodes=[...nodes,...extraNodes];
-\nconst extraNodes:Node[]=[
+
+const extraNodes:Node[]=[
 {id:'cdn',name:'CDN',cat:'access',desc:'把静态内容缓存到离用户更近的边缘节点，减少源站压力。',analogy:'离用户最近的分店',metrics:['命中率','边缘延迟'],deps:['dns'],links:['elb'],faults:[]},
 {id:'az',name:'可用区',cat:'network',desc:'同一区域内相互隔离的机房单元，用于高可用部署。',analogy:'同城不同园区',metrics:['可用区健康','跨区流量'],deps:['vpc'],links:['subnet'],faults:[]},
 {id:'igw',name:'Internet Gateway',cat:'network',desc:'连接 VPC 与互联网的网关，让公网流量有出口和入口。',analogy:'园区大门',metrics:['入站流量','出站流量'],deps:['vpc'],links:['eip'],faults:[]},
