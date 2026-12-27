@@ -30,3 +30,9 @@
 /* icon color is provided per selected resource */
 .big-icon{background:var(--icon-color)!important;color:#fff!important}
 .big-icon::before{background:transparent!important;border:3px solid rgba(255,255,255,.8)}
+
+/* Keep labels above decorative silhouettes */
+.resource-card,.overview-card,.flow-node{isolation:isolate;z-index:0}
+.resource-card::before,.overview-card::before,.flow-node::before{z-index:-1!important}
+.resource-card>*,.overview-card>*,.flow-node>*{position:relative;z-index:3!important;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.resource-card h2,.resource-card strong,.resource-card p,.resource-card em,.resource-card .badge,.overview-card h3,.overview-card b,.overview-card p,.overview-card span,.flow-node small{color:inherit;opacity:1}
