@@ -1,0 +1,92 @@
+[
+  {
+    "id": "dns",
+    "title": "DNS 解析失败",
+    "resource": "dns",
+    "kind": "stop",
+    "effect": "域名没有返回可用地址，浏览器未建立 HTTPS 连接。",
+    "check": "核对域名拼写与记录类型 → 查询权威记录 → 检查 TTL 和本地缓存",
+    "fix": "恢复正确记录，等待缓存过期后重试。"
+  },
+  {
+    "id": "eip",
+    "title": "EIP 未绑定",
+    "resource": "eip",
+    "kind": "stop",
+    "effect": "DNS 返回了 IP，但浏览器连接入口超时。",
+    "check": "核对解析结果 → 查看 EIP 绑定目标 → 验证 ELB 公网入口",
+    "fix": "将本例的 EIP 重新绑定到正确的 ELB。"
+  },
+  {
+    "id": "elb",
+    "title": "ELB 监听器异常",
+    "resource": "elb",
+    "kind": "stop",
+    "effect": "公网地址可达，但 443 端口没有正确接收请求。",
+    "check": "检查监听协议和端口 → 检查证书 → 核对后端组",
+    "fix": "恢复正确的 HTTPS 监听器并重新测试。"
+  },
+  {
+    "id": "ecs",
+    "title": "ECS-1 宕机",
+    "resource": "ecs1",
+    "kind": "switch",
+    "effect": "假设 ECS-2 健康且容量充足：新请求经 ELB 转到 ECS-2；已有连接可能中断。",
+    "check": "检查健康探测结果 → 比对两个后端 → 确认备用容量",
+    "fix": "隔离故障 ECS，恢复后通过健康检查再加入后端组。"
+  },
+  {
+    "id": "sg",
+    "title": "数据库端口被拦截",
+    "resource": "sg",
+    "kind": "stop",
+    "effect": "缓存未命中，应用连接数据库超时。RDS 本身不一定宕机。",
+    "check": "从应用核对目标地址 → 核对 RDS 安全组来源和 3306 端口 → 检查路由",
+    "fix": "仅允许应用安全组访问所需数据库端口。"
+  },
+  {
+    "id": "nginx",
+    "title": "Nginx 上游配置错误",
+    "resource": "nginx",
+    "kind": "stop",
+    "effect": "反向代理找不到订单服务，本例返回 502。",
+    "check": "检查错误日志 → 核对 upstream 地址与端口 → 查看应用监听",
+    "fix": "更正上游地址，校验配置后平滑重载。"
+  },
+  {
+    "id": "redis",
+    "title": "Redis 不可用",
+    "resource": "redis",
+    "kind": "fallback",
+    "effect": "本例配置了缓存降级：应用回源 RDS，不写回不可用缓存。延迟与数据库负载上升。",
+    "check": "观察缓存错误率 → 测试连接 → 查看回源 QPS 与连接池",
+    "fix": "恢复 Redis，分批预热热点数据，保护数据库。"
+  },
+  {
+    "id": "rds",
+    "title": "RDS 拒绝连接",
+    "resource": "rds",
+    "kind": "stop",
+    "effect": "缓存未命中后连接 RDS 失败，订单服务无法返回订单。",
+    "check": "检查数据库实例 → 核对连接池和连接数 → 核对认证与日志",
+    "fix": "恢复实例或连接配置，确认应用重新建立连接。"
+  },
+  {
+    "id": "route",
+    "title": "私网缺少出网路由",
+    "resource": "route",
+    "kind": "stop",
+    "effect": "私网订单服务调用外部 API 失败；不代表 ELB 公网入口故障。",
+    "check": "核对目标网段 → 检查关联路由表 → 确认 NAT 下一跳",
+    "fix": "恢复所需出网路由并核对 SNAT 规则。"
+  },
+  {
+    "id": "nat",
+    "title": "NAT 地址转换异常",
+    "resource": "nat",
+    "kind": "stop",
+    "effect": "子网路由正确，但应用调用外部 API 超时。",
+    "check": "检查出方向路由 → 核对 SNAT 规则与地址 → 查看连接数",
+    "fix": "修复 SNAT 规则或释放耗尽的转换容量。"
+  }
+]

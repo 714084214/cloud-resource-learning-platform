@@ -1,0 +1,723 @@
+[
+  {
+    "id": "user",
+    "name": "互联网用户",
+    "zh": "用户",
+    "cat": "access",
+    "one": "发起网页请求",
+    "desc": "浏览器输入域名后，从公网发起 HTTPS 请求。",
+    "deps": [
+      "dns"
+    ],
+    "links": [
+      "dns"
+    ],
+    "metrics": [
+      "请求量",
+      "RTT"
+    ],
+    "stage": 1
+  },
+  {
+    "id": "dns",
+    "name": "DNS",
+    "zh": "域名系统",
+    "cat": "access",
+    "one": "把域名查成入口地址",
+    "desc": "示例中，浏览器通过递归解析器获得 EIP。DNS 返回结果后退出，不转发订单请求。",
+    "deps": [
+      "user"
+    ],
+    "links": [
+      "eip"
+    ],
+    "metrics": [
+      "解析耗时",
+      "成功率"
+    ],
+    "stage": 1,
+    "fault": "DNS 解析错误"
+  },
+  {
+    "id": "eip",
+    "name": "EIP",
+    "zh": "弹性公网 IP",
+    "cat": "network",
+    "one": "提供稳定公网门牌号",
+    "desc": "把互联网流量带入云平台入口。",
+    "deps": [
+      "dns"
+    ],
+    "links": [
+      "elb"
+    ],
+    "metrics": [
+      "带宽",
+      "公网流量"
+    ],
+    "stage": 1,
+    "fault": "EIP 未绑定"
+  },
+  {
+    "id": "elb",
+    "name": "ELB",
+    "zh": "云负载均衡",
+    "cat": "network",
+    "one": "把请求分发到健康后端",
+    "desc": "监听端口、检查 ECS 健康并选择服务器。",
+    "deps": [
+      "vpc",
+      "eip"
+    ],
+    "links": [
+      "ecs1",
+      "ecs2"
+    ],
+    "metrics": [
+      "连接数",
+      "健康主机",
+      "延迟"
+    ],
+    "stage": 1,
+    "fault": "健康检查失败"
+  },
+  {
+    "id": "vpc",
+    "name": "VPC",
+    "zh": "虚拟私有云",
+    "cat": "network",
+    "one": "隔离并组织云上网络",
+    "desc": "提供地址空间，容纳子网、路由和安全策略。",
+    "deps": [],
+    "links": [
+      "subnet",
+      "route",
+      "sg"
+    ],
+    "metrics": [
+      "流量",
+      "丢包率"
+    ],
+    "stage": 2
+  },
+  {
+    "id": "subnet",
+    "name": "子网",
+    "zh": "子网",
+    "cat": "network",
+    "one": "划分公网/内网区域",
+    "desc": "资源网卡从子网获得私有地址。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "ecs1",
+      "rds"
+    ],
+    "metrics": [
+      "地址使用率"
+    ],
+    "stage": 2,
+    "fault": "子网没有路由"
+  },
+  {
+    "id": "route",
+    "name": "路由表",
+    "zh": "路由表",
+    "cat": "network",
+    "one": "决定数据包下一跳",
+    "desc": "匹配目标网段，转发到本地、NAT 或网关。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "nat"
+    ],
+    "metrics": [
+      "路由命中",
+      "黑洞路由"
+    ],
+    "stage": 2
+  },
+  {
+    "id": "sg",
+    "name": "安全组",
+    "zh": "虚拟防火墙",
+    "cat": "security",
+    "one": "控制端口访问",
+    "desc": "按入站/出站规则保护网卡和实例。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "ecs1",
+      "rds"
+    ],
+    "metrics": [
+      "拒绝数",
+      "规则数"
+    ],
+    "stage": 2,
+    "fault": "3306 端口未开放"
+  },
+  {
+    "id": "ecs1",
+    "name": "ECS-1",
+    "zh": "云服务器 1",
+    "cat": "compute",
+    "one": "运行 Nginx 与应用",
+    "desc": "接收 ELB 流量并执行程序。",
+    "deps": [
+      "subnet",
+      "sg"
+    ],
+    "links": [
+      "nginx"
+    ],
+    "metrics": [
+      "CPU",
+      "内存",
+      "网络"
+    ],
+    "stage": 3,
+    "fault": "ECS-1 宕机"
+  },
+  {
+    "id": "ecs2",
+    "name": "ECS-2",
+    "zh": "云服务器 2",
+    "cat": "compute",
+    "one": "承接分流和故障切换",
+    "desc": "同一后端组可有多台健康 ECS。实验中优先选 ECS-1，探测到故障后改选 ECS-2。",
+    "deps": [
+      "subnet",
+      "sg"
+    ],
+    "links": [
+      "nginx"
+    ],
+    "metrics": [
+      "CPU",
+      "健康状态"
+    ],
+    "stage": 3
+  },
+  {
+    "id": "nginx",
+    "name": "Nginx",
+    "zh": "反向代理",
+    "cat": "compute",
+    "one": "按 URL 转给对应应用",
+    "desc": "ELB 是托管入口；Nginx 是实例或容器内的软件。在本例中 /orders 转发给订单服务。",
+    "deps": [
+      "ecs1"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "请求数",
+      "5xx",
+      "延迟"
+    ],
+    "stage": 3
+  },
+  {
+    "id": "app",
+    "name": "应用服务",
+    "zh": "业务程序",
+    "cat": "compute",
+    "one": "执行业务逻辑并组织数据",
+    "desc": "订单服务负责鉴权、查询缓存、读取数据库和组装响应。不是 Redis 自己去查询 RDS。",
+    "deps": [
+      "nginx"
+    ],
+    "links": [
+      "redis",
+      "rds",
+      "dds",
+      "obs",
+      "mq"
+    ],
+    "metrics": [
+      "QPS",
+      "错误率",
+      "延迟"
+    ],
+    "stage": 3
+  },
+  {
+    "id": "redis",
+    "name": "Redis",
+    "zh": "内存缓存",
+    "cat": "data",
+    "one": "先从内存读取热点数据",
+    "desc": "订单服务先查询缓存；未命中时由应用访问 RDS，并按过期策略回填 Redis。",
+    "deps": [
+      "app"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "命中率",
+      "内存",
+      "连接数"
+    ],
+    "stage": 4,
+    "fault": "Redis 不可用"
+  },
+  {
+    "id": "rds",
+    "name": "RDS",
+    "zh": "关系型数据库",
+    "cat": "data",
+    "one": "持久保存表和事务",
+    "desc": "保存用户、订单、账单等结构化数据。",
+    "deps": [
+      "subnet",
+      "sg"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "连接数",
+      "QPS",
+      "慢查询"
+    ],
+    "stage": 4,
+    "fault": "RDS 连接失败"
+  },
+  {
+    "id": "dds",
+    "name": "DDS",
+    "zh": "文档数据库",
+    "cat": "data",
+    "one": "保存灵活 JSON 文档",
+    "desc": "适合结构经常变化的文档和集合。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "查询延迟",
+      "索引命中"
+    ],
+    "stage": 4
+  },
+  {
+    "id": "obs",
+    "name": "OBS / OSS",
+    "zh": "对象存储",
+    "cat": "storage",
+    "one": "保存海量文件",
+    "desc": "保存图片、视频、日志和备份。",
+    "deps": [
+      "app"
+    ],
+    "links": [],
+    "metrics": [
+      "请求数",
+      "容量",
+      "流量"
+    ],
+    "stage": 4
+  },
+  {
+    "id": "nat",
+    "name": "NAT Gateway",
+    "zh": "NAT 网关",
+    "cat": "network",
+    "one": "为私网资源转换出网地址",
+    "desc": "私网 ECS 调用外部 API 时，经默认路由和 SNAT 出网。公网 ELB 的入站链路不依赖它。",
+    "deps": [
+      "route",
+      "vpc"
+    ],
+    "links": [],
+    "metrics": [
+      "SNAT连接",
+      "出流量"
+    ],
+    "stage": 2,
+    "fault": "NAT 网关异常"
+  },
+  {
+    "id": "cdn",
+    "name": "CDN",
+    "zh": "内容分发网络",
+    "cat": "access",
+    "one": "让静态内容靠近用户",
+    "desc": "边缘缓存降低源站压力。",
+    "deps": [
+      "dns"
+    ],
+    "links": [
+      "elb"
+    ],
+    "metrics": [
+      "命中率",
+      "边缘延迟"
+    ],
+    "stage": 1
+  },
+  {
+    "id": "az",
+    "name": "可用区",
+    "zh": "机房单元",
+    "cat": "network",
+    "one": "隔离基础设施故障范围",
+    "desc": "可用区是独立故障域。VPC 是网络边界，不是机房；子网范围与可用区约束依云产品而异。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "subnet"
+    ],
+    "metrics": [
+      "可用区健康",
+      "跨区流量"
+    ],
+    "stage": 2
+  },
+  {
+    "id": "igw",
+    "name": "Internet Gateway",
+    "zh": "互联网网关",
+    "cat": "network",
+    "one": "连接 VPC 与互联网",
+    "desc": "提供公网流量的入口和出口。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "eip"
+    ],
+    "metrics": [
+      "入站流量",
+      "出站流量"
+    ],
+    "stage": 2
+  },
+  {
+    "id": "acl",
+    "name": "网络 ACL",
+    "zh": "子网访问控制",
+    "cat": "security",
+    "one": "在子网边界过滤流量",
+    "desc": "无状态地控制子网级访问。",
+    "deps": [
+      "subnet"
+    ],
+    "links": [
+      "route"
+    ],
+    "metrics": [
+      "拒绝数",
+      "规则命中"
+    ],
+    "stage": 2
+  },
+  {
+    "id": "container",
+    "name": "容器",
+    "zh": "容器",
+    "cat": "compute",
+    "one": "打包应用和运行环境",
+    "desc": "以进程级隔离方式运行应用。",
+    "deps": [
+      "ecs1"
+    ],
+    "links": [
+      "k8s"
+    ],
+    "metrics": [
+      "重启次数",
+      "CPU",
+      "内存"
+    ],
+    "stage": 3
+  },
+  {
+    "id": "k8s",
+    "name": "Kubernetes",
+    "zh": "容器编排",
+    "cat": "compute",
+    "one": "管理容器集群",
+    "desc": "负责调度、服务发现、发布和扩缩容。",
+    "deps": [
+      "container"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "Pod状态",
+      "副本数"
+    ],
+    "stage": 3
+  },
+  {
+    "id": "es",
+    "name": "Elasticsearch",
+    "zh": "搜索引擎",
+    "cat": "data",
+    "one": "搜索和分析文档",
+    "desc": "用于全文检索和日志分析。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "查询延迟",
+      "分片健康"
+    ],
+    "stage": 4
+  },
+  {
+    "id": "mq",
+    "name": "消息队列",
+    "zh": "消息队列",
+    "cat": "data",
+    "one": "异步解耦与削峰",
+    "desc": "生产者和消费者通过消息缓冲。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "app"
+    ],
+    "metrics": [
+      "堆积量",
+      "消费速率"
+    ],
+    "stage": 4
+  },
+  {
+    "id": "disk",
+    "name": "云硬盘",
+    "zh": "块存储",
+    "cat": "storage",
+    "one": "提供持久块设备",
+    "desc": "挂载到 ECS 保存系统和应用数据。",
+    "deps": [
+      "ecs1"
+    ],
+    "links": [
+      "ecs1"
+    ],
+    "metrics": [
+      "IOPS",
+      "吞吐"
+    ],
+    "stage": 3
+  },
+  {
+    "id": "file",
+    "name": "文件存储",
+    "zh": "共享文件系统",
+    "cat": "storage",
+    "one": "多机共享文件",
+    "desc": "多台 ECS 可同时挂载。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "ecs1",
+      "app"
+    ],
+    "metrics": [
+      "吞吐",
+      "容量"
+    ],
+    "stage": 4
+  },
+  {
+    "id": "backup",
+    "name": "数据库备份",
+    "zh": "备份",
+    "cat": "storage",
+    "one": "保留可恢复副本",
+    "desc": "为 RDS 提供时间点恢复能力。",
+    "deps": [
+      "rds"
+    ],
+    "links": [
+      "obs"
+    ],
+    "metrics": [
+      "备份成功率",
+      "恢复时间"
+    ],
+    "stage": 4
+  },
+  {
+    "id": "waf",
+    "name": "WAF",
+    "zh": "Web 应用防火墙",
+    "cat": "security",
+    "one": "检查进入网站的 HTTP 请求",
+    "desc": "入口可配置 Web 防护策略，拦截命中特征的请求。实际接入顺序取决于部署方式。",
+    "deps": [
+      "elb"
+    ],
+    "links": [
+      "elb"
+    ],
+    "metrics": [
+      "拦截数",
+      "规则命中"
+    ],
+    "stage": 1
+  },
+  {
+    "id": "iam",
+    "name": "IAM",
+    "zh": "身份权限管理",
+    "cat": "security",
+    "one": "管理谁能做什么",
+    "desc": "通过用户、角色和策略控制资源权限。",
+    "deps": [],
+    "links": [
+      "vpc",
+      "rds"
+    ],
+    "metrics": [
+      "权限拒绝",
+      "登录失败"
+    ],
+    "stage": 5
+  },
+  {
+    "id": "kms",
+    "name": "KMS",
+    "zh": "密钥管理",
+    "cat": "security",
+    "one": "集中管理加密密钥",
+    "desc": "为 RDS 和对象存储提供加解密。",
+    "deps": [
+      "iam"
+    ],
+    "links": [
+      "rds",
+      "obs"
+    ],
+    "metrics": [
+      "密钥调用",
+      "失败率"
+    ],
+    "stage": 5
+  },
+  {
+    "id": "firewall",
+    "name": "云防火墙",
+    "zh": "边界防火墙",
+    "cat": "security",
+    "one": "集中执行网络策略",
+    "desc": "统一过滤南北向和东西向流量。",
+    "deps": [
+      "vpc"
+    ],
+    "links": [
+      "elb"
+    ],
+    "metrics": [
+      "拦截数",
+      "吞吐"
+    ],
+    "stage": 2
+  },
+  {
+    "id": "cloudmon",
+    "name": "云监控",
+    "zh": "云监控",
+    "cat": "ops",
+    "one": "汇总资源健康状态",
+    "desc": "采集云资源指标和事件。",
+    "deps": [],
+    "links": [
+      "prom"
+    ],
+    "metrics": [
+      "采集成功率",
+      "告警数"
+    ],
+    "stage": 5
+  },
+  {
+    "id": "prom",
+    "name": "Prometheus",
+    "zh": "指标采集",
+    "cat": "ops",
+    "one": "存储时间序列指标",
+    "desc": "抓取 Exporter 的 /metrics 并查询。",
+    "deps": [],
+    "links": [
+      "grafana"
+    ],
+    "metrics": [
+      "采集成功率",
+      "序列数"
+    ],
+    "stage": 5
+  },
+  {
+    "id": "grafana",
+    "name": "Grafana",
+    "zh": "监控大盘",
+    "cat": "ops",
+    "one": "把指标变成图表",
+    "desc": "查询 Prometheus 并展示趋势和告警。",
+    "deps": [
+      "prom"
+    ],
+    "links": [],
+    "metrics": [
+      "面板加载",
+      "查询耗时"
+    ],
+    "stage": 5
+  },
+  {
+    "id": "logs",
+    "name": "日志服务",
+    "zh": "日志平台",
+    "cat": "ops",
+    "one": "集中采集检索日志",
+    "desc": "汇总应用和资源日志。",
+    "deps": [
+      "app"
+    ],
+    "links": [
+      "alerts"
+    ],
+    "metrics": [
+      "日志量",
+      "检索延迟"
+    ],
+    "stage": 5
+  },
+  {
+    "id": "alerts",
+    "name": "告警系统",
+    "zh": "告警",
+    "cat": "ops",
+    "one": "异常时通知责任人",
+    "desc": "根据指标和日志规则发送通知。",
+    "deps": [
+      "prom",
+      "logs"
+    ],
+    "links": [],
+    "metrics": [
+      "触发数",
+      "通知成功率"
+    ],
+    "stage": 5
+  }
+]

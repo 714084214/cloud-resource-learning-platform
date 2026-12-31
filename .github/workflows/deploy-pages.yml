@@ -23,12 +23,21 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - name: Install dependencies
         run: npm ci
       - name: Build
         run: npm run build
+      - name: Exercise the built site in Chrome at 1440px and 720px
+        run: |
+          npm run preview -- --host 127.0.0.1 > /tmp/atlas-preview.log 2>&1 &
+          ARTIFACT_DIR=/tmp/atlas-screens node scripts/browser-smoke.mjs http://127.0.0.1:4173/cloud-resource-learning-platform/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: visual-checks
+          path: /tmp/atlas-screens/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
