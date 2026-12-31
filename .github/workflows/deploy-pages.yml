@@ -29,7 +29,7 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
-      - name: Exercise the built site in Chrome at 1440px and 720px
+      - name: Exercise the built site in Chrome at 1440px, 720px and 390px
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/atlas-preview.log 2>&1 &
           ARTIFACT_DIR=/tmp/atlas-screens node scripts/browser-smoke.mjs http://127.0.0.1:4173/cloud-resource-learning-platform/
@@ -53,3 +53,23 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify-live:
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check deployed website in Chrome
+        run: |
+          ARTIFACT_DIR=/tmp/atlas-live node scripts/browser-smoke.mjs https://714084214.github.io/cloud-resource-learning-platform/ || {
+            sleep 15
+            ARTIFACT_DIR=/tmp/atlas-live node scripts/browser-smoke.mjs https://714084214.github.io/cloud-resource-learning-platform/
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-visual-checks
+          path: /tmp/atlas-live/
