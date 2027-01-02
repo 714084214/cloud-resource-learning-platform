@@ -1,14 +1,24 @@
 import React,{lazy,Suspense} from 'react';
 import {labGuides,type LabId} from './learningNavigation';
+import './tech-workshop.css';
 const modules={
   'tcp-steps':lazy(()=>import('./TcpLearningLab')),
+  'cloud-3d':lazy(()=>import('./Cloud3DLearningLab')),
   'index-path':lazy(()=>import('./IndexLearningLab')),
+  'transaction':lazy(()=>import('./TransactionLearningLab')),
+  'memory':lazy(()=>import('./MemoryLearningLab')),
   'pod-control':lazy(()=>import('./KubernetesLearningLab')),
   'mq-delivery':lazy(()=>import('./QueueLearningLab')),
+  'practice':lazy(()=>import('./PracticeLearningLab')),
 };
-const guides=labGuides.filter(l=>l.mode==='tech');
-export default function TechWorkshop({id,choose,leave,restore,restoreName}:{id?:LabId;choose:(id:LabId)=>void;leave:()=>void;restore?:()=>void;restoreName:string}){
+const groups=[
+{title:'01 · 网络与架构',ids:['cloud-3d','tcp-steps']},
+{title:'02 · 数据库与系统',ids:['index-path','transaction','memory']},
+{title:'03 · 分布式系统',ids:['pod-control','mq-delivery']},
+{title:'04 · 回顾与检验',ids:['practice']},
+] as const;
+export default function TechWorkshop({id,choose,leave,restore,restoreName,glossaryQuery}:{id?:LabId;glossaryQuery?:string;choose:(id:LabId)=>void;leave:()=>void;restore?:()=>void;restoreName:string}){
  const key=(id&&Object.prototype.hasOwnProperty.call(modules,id)?id:'tcp-steps') as keyof typeof modules;
  const Lab=modules[key];
- return <><section className="panel"><span className="eyebrow">TECH WORKSHOP</span><h1>动手拆解技术原理</h1><p>选一个问题，改变输入或制造一次故障，观察状态和结果如何变化。切换主题会重置本次实验。</p><div className="lab-index-list" aria-label="技术原理实验目录">{guides.map(l=><button key={l.id} data-tech-topic={l.id} aria-pressed={key===l.id} onClick={()=>choose(l.id)}><b>{key===l.id?'● ':''}{l.title}</b><small>{l.tag}</small></button>)}</div><div className="pills"><button onClick={leave}>← 学习路径</button>{restore&&<button data-return-resource onClick={restore}>← 返回 {restoreName}</button>}</div></section><div key={key} id={'lab-'+key} className="tech-display" data-tech-panel={key} tabIndex={-1}><Suspense fallback={<p role="status">正在加载实验…</p>}><Lab/></Suspense></div></>;
+ return <><section className="panel tech-workshop-index"><span className="eyebrow">TECH WORKSHOP</span><h1>动手拆解技术原理</h1><p>先观察图，再猜结果，最后改变条件验证。每次只展开一个主题，切换主题会重置本次实验。</p><div className="tech-groups" aria-label="技术原理实验目录">{groups.map(g=><div className="tech-group" key={g.title}><h3>{g.title}</h3><div className="tech-group-items">{g.ids.map(id=>{const l=labGuides.find(l=>l.id===id)!;return <button key={id} data-tech-topic={id} aria-pressed={key===id} onClick={()=>choose(id)}><b>{key===id?'● ':''}{l.title}</b><small>{l.tag}</small></button>})}</div></div>)}</div><div className="pills"><button onClick={leave}>← 学习路径</button>{restore&&<button data-return-resource onClick={restore}>← 返回 {restoreName}</button>}</div></section><div key={key} id={'lab-'+key} className="tech-display" data-tech-panel={key} tabIndex={-1}><Suspense fallback={<p role="status">正在加载实验…</p>}>{key==='practice'?<modules.practice initialTab={restore?'glossary':'practice'} defaultGlossaryQuery={glossaryQuery}/>:<Lab/>}</Suspense></div></>;
 }

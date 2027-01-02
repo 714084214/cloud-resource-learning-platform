@@ -14,7 +14,9 @@
 
 ## 技术原理实验
 
-从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只加载一个互动场景：TCP 确认与重传、InnoDB 索引查找、Pod 就绪与调谐、消息重投与幂等。所有数据为教学模拟，无云或数据库连接。
+从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只加载一个互动场景，按网络与架构、数据库与系统、分布式、回顾检验组织。包含立体云架构、TCP 确认与重传、InnoDB 索引查找、PostgreSQL 事务隔离与行锁、虚拟地址转换与缺页、Pod 就绪与调谐、消息重投与幂等、自测和词典。资源详情先给出大概原理，再按需展开已有深入图解和相关关键词。所有数据为教学模拟，无云或数据库连接。
+
+教学交互参考 [IES WWC 的学习实践指南](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)（图文结合、交替示例与练习、主动回忆）与 [VisuAlgo](https://visualgo.net/en)（可控可重放的可视化示例）；本项目的案例、界面和数据模型独立实现。
 
 ## 本地运行
 使用 Node 22：`npm ci`、`npm run dev`。构建：`npm run build`。访问终端输出的地址（部署基路径为 /cloud-resource-learning-platform/）。

@@ -1,4 +1,8 @@
 export const labGuides=[
+{id:'cloud-3d',mode:'tech',title:'云架构立体拆解',tag:'VPC / AZ / 子网与数据流',resources:['vpc','az','subnet','elb','ecs1','ecs2','rds','redis','user','eip','sg','route','nat']},
+{id:'transaction',mode:'tech',title:'事务隔离与行锁',tag:'PostgreSQL RC / RR / MVCC',resources:['rds','app','backup','disk']},
+{id:'memory',mode:'tech',title:'虚拟内存与缺页',tag:'页表 / 页框 / 访问权限',resources:['ecs1','ecs2','app','container','k8s','redis']},
+{id:'practice',mode:'tech',title:'练习与关键词',tag:'自测 / 复盘 / 词典',resources:[]},
 {id:'tcp-steps',mode:'tech',title:'TCP 连接与传输',tag:'握手 / 确认 / 重传',resources:['elb','user','nginx','ecs1']},
 {id:'index-path',mode:'tech',title:'一条索引怎样定位到行？',tag:'全表扫描 / B+ 树',resources:['rds','app']},
 {id:'pod-control',mode:'tech',title:'Pod 故障后谁来接替？',tag:'控制器 / Service / 就绪',resources:['k8s','container','ecs1']},
