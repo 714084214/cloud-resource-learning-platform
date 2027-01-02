@@ -18,6 +18,10 @@ const facetNames:Record<Facet,string>={all:'全部',...kindNames}
 // Only aliases for existing guides, verified against their subject matter.
 // New guides are indexed automatically via their titles, tags, and linked resources.
 const labAliases:Record<string,string>={
+ 'oracle':'oracle 数据库 rac data guard dg redo archive fra 归档 容灾 主备',
+ 'elasticsearch':'elasticsearch es 倒排索引 搜索 full text shard 分片',
+ 'kafka':'kafka topic partition offset consumer group 消费者组 lag 消费积压',
+ 'docker-layers':'docker 容器 镜像 image layer overlayfs copy-up overlay 分层 写时复制',
  'innodb-write':'mysql innodb 写入 提交 crash recovery 崩溃恢复 buffer pool redo binlog 两阶段提交 2pc WAL 对照',
  'mongo':'mongodb mongo 文档数据库 副本集 IXSCAN FETCH oplog',
  'prometheus':'prom prometheus promql counter gauge rate 指标 基数 抓取 重置',
@@ -129,7 +133,7 @@ export default function KnowledgeCatalog({onResource,onLab,onGlossary,initialQue
    else onGlossary(entry.title)
  }
  const showAll=(kind:Kind)=>setExpanded(prev=>prev.includes(kind)?prev.filter(k=>k!==kind):[...prev,kind])
- const obviousNotes=Object.entries(originNotes).filter(([id])=>normalize(query).includes(id)&&!labGuides.some(g=>normalize(g.id)===id||normalize(g.title).includes(id))).map(([id,note])=><p key={id} className="kc-note">{note}</p>)
+ const obviousNotes=Object.entries(originNotes).filter(([id])=>normalize(query).includes(id)&&!labGuides.some(g=>normalize(g.id)===id||normalize(g.id).startsWith(id+'-')||normalize(g.title).includes(id))).map(([id,note])=><p key={id} className="kc-note">{note}</p>)
  const recentEntries=recent.map(k=>knowledgeIndex.find(e=>e.key===k)!).filter(Boolean)
  return <section className={'kc-lab'+(compact?' kc-compact':'')} data-testid="kc-lab">
   <header className="kc-hero"><span className="kc-kicker">KNOWLEDGE ATLAS · 技术百科</span><h2>你想弄懂什么技术？</h2><p>统一搜索资源、动画实验与术语。结果来自本网站现有课程，点击即可直接学习。</p>
