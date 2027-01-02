@@ -42,6 +42,10 @@ export const labGuides=[
 {id:'wal',mode:'observe',title:'WAL 与磁盘压力',tag:'归档 / 复制槽 / 可用空间',resources:['rds','backup','disk']},
 {id:'tablespace',mode:'observe',title:'删除数据后的空间回收',tag:'MVCC / VACUUM / 分支对照',resources:['rds','disk','backup']},
 {id:'redis-dict',mode:'observe',title:'Redis 查找与删除',tag:'哈希 / 碰撞 / 字典 entry',resources:['redis','app']},
+{"id":"deadlock","mode":"tech","title":"数据库死锁与回滚","tag":"等待图 / 锁顺序 / 事务重试","resources":["rds","app"]},
+{"id":"redis-persistence","mode":"tech","title":"Redis 宕机后的持久化","tag":"RDB / AOF / fsync / 重启恢复","resources":["redis","disk","app"]},
+{"id":"http-versions","mode":"tech","title":"HTTP 版本与队头阻塞","tag":"HTTP/1.1 / HTTP/2 / HTTP/3 / QUIC","resources":["user","elb","nginx","app","cdn"]},
+{"id":"concurrency","mode":"tech","title":"并发更新与丢失修改","tag":"线程交错 / 互斥锁 / 原子操作","resources":["app","ecs1","ecs2","container"]},
 ] as const;
 export type LabId=typeof labGuides[number]['id'];
 export const searchAliases:Record<string,string>={route:'路由 rip ospf bgp 距离向量 链路状态 最长前缀 as path',rds:'mysql postgresql pg oracle scn fra data guard rac 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡 tls https 证书 回源',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备 page cache fsync writeback 持久化 脏页',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes k8s 容器编排 etcd raft 共识',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr 时间点 wal 归档 数据误删',logs:'日志 loki',mq:'消息队列 kafka rabbitmq 分区 位点 offset consumer group',es:'elasticsearch elasticsearch lucene 倒排索引 搜索 引擎 refresh segment',container:'docker container 容器 镜像 overlayfs copy-up 写时复制'};
