@@ -1,0 +1,891 @@
+{
+  "redis": {
+    "analogy": "像前台便利贴：经常要用的内容放手边，不必每次去档案库。",
+    "mechanism": [
+      {
+        "title": "查询 Key",
+        "explanation": "应用使用协议连接逻辑数据库，按键查询对应数据结构。"
+      },
+      {
+        "title": "命中或回源",
+        "explanation": "缓存命中直接返回；未命中通常由应用查询数据库后回填，不是 Redis 自动访问 RDS。"
+      },
+      {
+        "title": "到期与内存",
+        "explanation": "TTL 使键逻辑过期；内存不足时按照配置决定是否淘汰键或拒绝部分写操作。"
+      },
+      {
+        "title": "持久化与复制",
+        "explanation": "RDB 快照、AOF 日志可用于恢复；复制向其他节点传播修改，故障转移仍可能存在数据丢失窗口。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "TTL",
+        "explanation": "剩余有效时间；无 TTL 和已不存在是不同状态。"
+      },
+      {
+        "term": "RDB",
+        "explanation": "某个时间点的数据快照。"
+      },
+      {
+        "term": "AOF",
+        "explanation": "记录修改操作，用于重建状态。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "maxmemory",
+        "explanation": "限制用于数据等用途的内存基准，实际进程 RSS 还受碎片等影响。"
+      },
+      {
+        "name": "maxmemory-policy",
+        "explanation": "决定内存压力下淘汰规则或拒绝写入。"
+      },
+      {
+        "name": "appendfsync",
+        "explanation": "AOF 同步策略影响持久化窗口与性能。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "命中率下降",
+        "check": "对照业务请求量、过期和淘汰计数的变化，检查热点是否变化。"
+      },
+      {
+        "symptom": "内存增长",
+        "check": "先比较 used_memory、RSS、键数量和内存上限，不把碎片率等同泄漏。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "缓存命中率",
+        "unit": "%",
+        "meaning": "命中次数除以命中与未命中之和；应使用同一窗口增量。"
+      },
+      {
+        "name": "used_memory",
+        "unit": "bytes",
+        "meaning": "Redis 分配的内存统计口径。"
+      },
+      {
+        "name": "evicted_keys",
+        "unit": "个",
+        "meaning": "累计被淘汰键数，关注增量。"
+      }
+    ],
+    "misconception": "副本不是备份；缓存数据有 TTL 也不代表所有内容都会按固定时刻立即从内存释放。",
+    "quiz": {
+      "question": "缓存刚失效后订单数据去哪查？",
+      "choices": [
+        "Redis 必然自己查 RDS",
+        "应用按缓存策略查询 RDS 并回填",
+        "直接恢复 Redis 备份"
+      ],
+      "answer": 1,
+      "explanation": "典型 cache-aside 由应用负责回源和回填。"
+    },
+    "sources": [
+      {
+        "title": "Redis 键与过期",
+        "url": "https://redis.io/docs/latest/develop/use/keyspace/"
+      },
+      {
+        "title": "持久化",
+        "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/persistence/"
+      },
+      {
+        "title": "复制",
+        "url": "https://redis.io/docs/latest/operate/oss_and_stack/management/replication/"
+      }
+    ]
+  },
+  "rds": {
+    "analogy": "像有账本和审核流程的账房，支持按行列检索并保证交易规则。",
+    "mechanism": [
+      {
+        "title": "连接",
+        "explanation": "应用使用数据库驱动，经网络与实例端点建立会话，验证身份。"
+      },
+      {
+        "title": "解析执行",
+        "explanation": "引擎解析 SQL、根据统计信息选择访问计划，读取索引或数据页。"
+      },
+      {
+        "title": "提交",
+        "explanation": "事务写入遵循引擎日志规则，如 PostgreSQL WAL 或 InnoDB redo；可见性和持久性相关但不等同。"
+      },
+      {
+        "title": "高可用与恢复",
+        "explanation": "主备、读副本及备份由具体产品提供；通过切换或恢复处理不同失败情形。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "事务",
+        "explanation": "一组逻辑操作的提交或回滚边界。"
+      },
+      {
+        "term": "索引",
+        "explanation": "额外访问结构，用空间与写维护成本换取查询效率。"
+      },
+      {
+        "term": "WAL/redo",
+        "explanation": "数据库故障恢复的变更日志，具体机制因引擎而异。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "连接上限",
+        "explanation": "数据库服务端允许的连接数，应结合应用连接池与容量评估。"
+      },
+      {
+        "name": "规格与存储",
+        "explanation": "CPU、内存、可用空间与 IOPS 共同影响性能。"
+      },
+      {
+        "name": "备份保留期",
+        "explanation": "决定可用恢复历史范围，受厂商支持和日志连续性影响。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "连接超时",
+        "check": "检查端点、端口、安全规则、连接数和应用连接池等待；不要仅凭超时认定数据库宕机。"
+      },
+      {
+        "symptom": "删行后空间没下降",
+        "check": "对照表分配大小与文件系统余量，检查旧版本和复用情况，不直接重写生产表。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "活跃连接",
+        "unit": "个",
+        "meaning": "正在工作或非睡眠会话，定义视引擎而定。"
+      },
+      {
+        "name": "可用存储",
+        "unit": "GiB",
+        "meaning": "实例剩余容量，留意日志与数据是否共享。"
+      },
+      {
+        "name": "查询延迟 p95",
+        "unit": "ms",
+        "meaning": "95% 采样查询的耗时分位。"
+      }
+    ],
+    "misconception": "数据库托管并不意味着连接池、索引和 SQL 都由厂商自动优化。",
+    "quiz": {
+      "question": "数据库连接数未到上限，但应用仍等待连接，先查什么？",
+      "choices": [
+        "应用池的等待和上限",
+        "直接扩大所有实例",
+        "立即删除数据"
+      ],
+      "answer": 0,
+      "explanation": "应用池和数据库连接上限属于不同层次，应先确认阻塞来源。"
+    },
+    "sources": [
+      {
+        "title": "RDS 服务概念",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html"
+      },
+      {
+        "title": "PostgreSQL 例行清理",
+        "url": "https://www.postgresql.org/docs/current/routine-vacuuming.html"
+      },
+      {
+        "title": "MySQL InnoDB 索引",
+        "url": "https://dev.mysql.com/doc/refman/8.4/en/innodb-index-types.html"
+      }
+    ]
+  },
+  "dds": {
+    "analogy": "像档案袋柜，每袋可以有不同内部字段和嵌套信息。",
+    "mechanism": [
+      {
+        "title": "连接文档库",
+        "explanation": "应用选定数据库和集合，用文档查询协议发起请求。"
+      },
+      {
+        "title": "组织文档",
+        "explanation": "以 MongoDB 类引擎为例，BSON 文档含字段、数组、嵌套对象及标识。"
+      },
+      {
+        "title": "查找",
+        "explanation": "引擎使用合适索引限制候选文档；缺少索引时可能扫描集合。"
+      },
+      {
+        "title": "复制",
+        "explanation": "主节点记录变更，副本同步并可能选举新主，读写关注配置影响可见性与持久性。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "BSON",
+        "explanation": "MongoDB 类型化文档编码。"
+      },
+      {
+        "term": "Replica set",
+        "explanation": "保存同一数据集的成员组。"
+      },
+      {
+        "term": "Write concern",
+        "explanation": "写操作需要何种确认。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "索引设计",
+        "explanation": "根据常见过滤、排序字段规划，避免无收益的索引负担。"
+      },
+      {
+        "name": "读写关注",
+        "explanation": "配置一致性和确认要求，不能用一个默认值概括所有部署。"
+      },
+      {
+        "name": "分片键",
+        "explanation": "分片部署的数据分布依据，选择需考虑查询和热点。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "查询慢",
+        "check": "查看慢查询样本及 explain 的扫描文档数与返回数。"
+      },
+      {
+        "symptom": "副本读到旧值",
+        "check": "核对读偏好、复制延迟与读关注设定。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "查询延迟",
+        "unit": "ms",
+        "meaning": "文档读写耗时。"
+      },
+      {
+        "name": "复制延迟",
+        "unit": "s",
+        "meaning": "副本相对主节点进度落后。"
+      },
+      {
+        "name": "扫描文档数",
+        "unit": "个",
+        "meaning": "执行计划统计，和返回量比较更有意义。"
+      }
+    ],
+    "misconception": "文档结构灵活不等于没有数据模型；复制也不能阻止误删除传播。",
+    "quiz": {
+      "question": "商品详情字段随品类变化且有嵌套属性，优先评估哪种存储？",
+      "choices": [
+        "块存储直接写入",
+        "文档数据库",
+        "Redis 副本即长期备份"
+      ],
+      "answer": 1,
+      "explanation": "文档数据库适合以文档为访问单元的可变结构，但仍需明确数据模型。"
+    },
+    "sources": [
+      {
+        "title": "MongoDB 文档",
+        "url": "https://www.mongodb.com/docs/manual/core/document/"
+      },
+      {
+        "title": "索引",
+        "url": "https://www.mongodb.com/docs/manual/indexes/"
+      },
+      {
+        "title": "复制",
+        "url": "https://www.mongodb.com/docs/manual/replication/"
+      }
+    ]
+  },
+  "obs": {
+    "analogy": "像寄存柜，按箱名取整件物品，而不是打开共享目录逐行改写。",
+    "mechanism": [
+      {
+        "title": "上传",
+        "explanation": "客户端向桶的对象 API 提交内容和对象键，经鉴权保存对象与元数据。"
+      },
+      {
+        "title": "读取",
+        "explanation": "用桶与键定位，下载对象或按 API 支持读取字节范围。"
+      },
+      {
+        "title": "保护",
+        "explanation": "版本控制可保留历史版本；访问策略、加密和生命周期共同保护对象。"
+      },
+      {
+        "title": "容量管理",
+        "explanation": "服务负责底层分布与存储等级；容量、请求、流量计费因产品而异。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "桶",
+        "explanation": "对象的命名和权限管理边界。"
+      },
+      {
+        "term": "对象键",
+        "explanation": "桶内定位对象的名称，斜杠通常只是前缀的表示。"
+      },
+      {
+        "term": "版本",
+        "explanation": "同一键的历史对象版本。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "访问策略",
+        "explanation": "限定身份和允许的操作，避免无必要的公开权限。"
+      },
+      {
+        "name": "生命周期",
+        "explanation": "按规则转换存储等级或过期，需验证版本和保留策略。"
+      },
+      {
+        "name": "存储类别",
+        "explanation": "根据访问频率和恢复时效选择。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "403",
+        "check": "检查请求主体、签名时效、桶策略和对象权限，不扩大公共权限试错。"
+      },
+      {
+        "symptom": "费用增长",
+        "check": "按对象版本、请求数与外网流量分解，不只看当前对象数。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "对象容量",
+        "unit": "GiB",
+        "meaning": "存储对象所占容量，历史版本可能计入。"
+      },
+      {
+        "name": "请求数",
+        "unit": "次",
+        "meaning": "GET、PUT 等调用数量。"
+      },
+      {
+        "name": "公网出流量",
+        "unit": "GiB",
+        "meaning": "由服务返回互联网的数据量。"
+      }
+    ],
+    "misconception": "对象存储并非标准 POSIX 文件系统，常见 API 不支持任意偏移原地改写。",
+    "quiz": {
+      "question": "多个用户下载大型图片，适合用什么存储作为源站？",
+      "choices": [
+        "每人一块系统盘",
+        "关系数据库表扫描",
+        "对象存储"
+      ],
+      "answer": 2,
+      "explanation": "图片为按键下载的大对象，适合对象 API 与 CDN 配合。"
+    },
+    "sources": [
+      {
+        "title": "S3 对象存储概念（同类产品示例）",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+      },
+      {
+        "title": "S3 对象",
+        "url": "https://docs.aws.amazon.com/us_en/AmazonS3/latest/userguide/UsingObjects.html"
+      }
+    ]
+  },
+  "es": {
+    "analogy": "像图书索引卡：从关键词找到含该词的记录，而不是逐本翻阅。",
+    "mechanism": [
+      {
+        "title": "索引写入",
+        "explanation": "文档按 mapping 解析，文本分词并写入分片。"
+      },
+      {
+        "title": "倒排结构",
+        "explanation": "建立词到文档的映射，加速全文检索。"
+      },
+      {
+        "title": "刷新",
+        "explanation": "新段被刷新后可供搜索；写入响应不等于立即可搜。"
+      },
+      {
+        "title": "分布查询",
+        "explanation": "协调节点分发给目标分片，归并结果；副本可增加读能力和可用性。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "Mapping",
+        "explanation": "字段类型和索引方式。"
+      },
+      {
+        "term": "Shard",
+        "explanation": "索引的数据分区；可有主和副本。"
+      },
+      {
+        "term": "Refresh",
+        "explanation": "让索引变化可供搜索，并非持久化定义。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "分片数",
+        "explanation": "根据数据量、节点数和查询负载评估，不宜盲目增加。"
+      },
+      {
+        "name": "副本数",
+        "explanation": "影响冗余与读能力，也增加存储开销。"
+      },
+      {
+        "name": "refresh_interval",
+        "explanation": "控制刷新频率，影响可搜索时延与写入开销。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "写成功但搜不到",
+        "check": "检查查询字段映射、分词和 refresh 延迟。"
+      },
+      {
+        "symptom": "集群黄色",
+        "check": "检查副本分片分配及节点容量；黄色通常表示主分片均已分配但存在未分配副本。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "搜索延迟",
+        "unit": "ms",
+        "meaning": "查询端耗时，结合请求量。"
+      },
+      {
+        "name": "未分配分片",
+        "unit": "个",
+        "meaning": "未分配主或副本分片数。"
+      },
+      {
+        "name": "索引速率",
+        "unit": "文档/s",
+        "meaning": "单位时间索引写入量。"
+      }
+    ],
+    "misconception": "Elasticsearch 不是 Redis 缓存或通用关系数据库替代品；近实时搜索不保证刚写入立刻可见。",
+    "quiz": {
+      "question": "索引请求成功但立即搜索没有结果，先排查什么？",
+      "choices": [
+        "刷新时延、字段映射与查询条件",
+        "删除所有分片",
+        "重装客户端"
+      ],
+      "answer": 0,
+      "explanation": "先检查近实时刷新和查询条件，无须直接修改数据。"
+    },
+    "sources": [
+      {
+        "title": "索引基础",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+      },
+      {
+        "title": "近实时搜索",
+        "url": "https://www.elastic.co/guide/en/elasticsearch/reference/8.19/near-real-time.html"
+      },
+      {
+        "title": "节点与分片",
+        "url": "https://www.elastic.co/docs/deploy-manage/distributed-architecture/clusters-nodes-shards"
+      }
+    ]
+  },
+  "mq": {
+    "analogy": "像取号排队窗口，前台先收任务，后台按消费能力处理。",
+    "mechanism": [
+      {
+        "title": "发布",
+        "explanation": "生产者发送消息，Broker 根据路由规则放入目标队列或流。"
+      },
+      {
+        "title": "暂存",
+        "explanation": "消息按队列或日志的产品语义保存，持久化与复制由配置提供。"
+      },
+      {
+        "title": "消费",
+        "explanation": "消费者获取消息执行业务，确认处理完成；RabbitMQ 中确认后消息可被移出队列。"
+      },
+      {
+        "title": "重试",
+        "explanation": "失败或确认丢失可能重投，业务用消息标识等实现幂等，避免重复处理。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "Publisher confirm",
+        "explanation": "生产者得到 Broker 接收处理的确认，不表示业务已完成。"
+      },
+      {
+        "term": "Consumer ACK",
+        "explanation": "消费者确认处理，具体提交语义因系统而异。"
+      },
+      {
+        "term": "积压",
+        "explanation": "未完成处理的数据量，流式系统还常使用消费偏移量差值。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "确认与持久化",
+        "explanation": "按可靠性要求配置生产和消费确认及消息持久化。"
+      },
+      {
+        "name": "预取/消费并发",
+        "explanation": "影响吞吐量、在途消息和资源压力。"
+      },
+      {
+        "name": "重试与死信",
+        "explanation": "限定重试次数及失败去向，核对产品支持。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "积压上涨",
+        "check": "比较发送速率、处理速率、失败重试与消费者在线数。"
+      },
+      {
+        "symptom": "重复订单通知",
+        "check": "核对消息 ID、重投原因和消费业务幂等记录。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "待消费消息",
+        "unit": "条",
+        "meaning": "尚未开始或完成消费的数量，具体口径区分 ready/unacked。"
+      },
+      {
+        "name": "消费速率",
+        "unit": "条/s",
+        "meaning": "单位时间处理量。"
+      },
+      {
+        "name": "消费时延",
+        "unit": "s",
+        "meaning": "消息产生至完成消费的时间。"
+      }
+    ],
+    "misconception": "消息被 Broker 确认不等同业务处理成功；至少一次语义仍需要幂等。",
+    "quiz": {
+      "question": "消费者完成支付通知但 ACK 丢失，下一次处理同一消息应怎样？",
+      "choices": [
+        "假设绝不会重投",
+        "按消息 ID 或业务唯一键做幂等处理",
+        "关掉所有确认"
+      ],
+      "answer": 1,
+      "explanation": "消息可能重投，业务幂等是应对重复的必要设计之一。"
+    },
+    "sources": [
+      {
+        "title": "RabbitMQ 可靠性",
+        "url": "https://www.rabbitmq.com/docs/reliability"
+      },
+      {
+        "title": "确认机制",
+        "url": "https://www.rabbitmq.com/docs/confirms"
+      }
+    ]
+  },
+  "disk": {
+    "analogy": "像一块能插到主机里的硬盘，操作系统决定怎么分区和放文件。",
+    "mechanism": [
+      {
+        "title": "创建与挂载",
+        "explanation": "选择容量和规格，将卷连接至兼容实例。"
+      },
+      {
+        "title": "设备识别",
+        "explanation": "操作系统识别块设备，文件系统或数据库直接组织数据块。"
+      },
+      {
+        "title": "读写",
+        "explanation": "应用通常经文件系统、缓存和驱动产生块读写请求；性能取决于卷及主机限制。"
+      },
+      {
+        "title": "保护与扩容",
+        "explanation": "可使用卷快照；扩容后文件系统可能还需扩展，缩小未必支持。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "块设备",
+        "explanation": "按块寻址的存储接口。"
+      },
+      {
+        "term": "IOPS",
+        "explanation": "每秒完成的 I/O 操作数，受块大小和请求模式影响。"
+      },
+      {
+        "term": "吞吐量",
+        "explanation": "每秒传输字节数。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "卷容量",
+        "explanation": "块设备可用大小，与文件系统可用容量不同。"
+      },
+      {
+        "name": "IOPS/吞吐量",
+        "explanation": "产品可能支持独立或绑定的性能配置。"
+      },
+      {
+        "name": "卷类型",
+        "explanation": "SSD/HDD 等对应不同性能特征。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "卷已扩容但提示满",
+        "check": "只读核对块设备、分区、文件系统与挂载点大小，不盲目格式化。"
+      },
+      {
+        "symptom": "写入延迟高",
+        "check": "核对 IOPS、吞吐量、队列和实例限制。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "设备容量",
+        "unit": "GiB",
+        "meaning": "云卷分配容量。"
+      },
+      {
+        "name": "IOPS",
+        "unit": "次/s",
+        "meaning": "块 I/O 完成速率。"
+      },
+      {
+        "name": "I/O 延迟",
+        "unit": "ms",
+        "meaning": "一次块 I/O 完成耗时。"
+      }
+    ],
+    "misconception": "删除数据库记录不意味着卷容量或 OS 已用空间同步降低；数据库可能内部复用分配空间。",
+    "quiz": {
+      "question": "云卷 200 GiB，文件系统仍只有 100 GiB，应先检查什么？",
+      "choices": [
+        "删除备份",
+        "立即格式化卷",
+        "确认设备、分区及文件系统各自大小"
+      ],
+      "answer": 2,
+      "explanation": "扩容可能需要对应的分区或文件系统步骤，先分层确认。"
+    },
+    "sources": [
+      {
+        "title": "EBS 卷（同类块存储示例）",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html"
+      },
+      {
+        "title": "块存储简介",
+        "url": "https://docs.aws.amazon.com/ebs/latest/userguide/what-is-ebs.html"
+      }
+    ]
+  },
+  "file": {
+    "analogy": "像共享文件柜，多台主机能按目录和文件名访问同一份资料。",
+    "mechanism": [
+      {
+        "title": "建立共享",
+        "explanation": "服务创建文件系统及网络访问端点。"
+      },
+      {
+        "title": "挂载",
+        "explanation": "主机使用支持的 NFS/SMB 等协议挂载，共享目录显示在本机路径中。"
+      },
+      {
+        "title": "读写",
+        "explanation": "应用通过文件接口访问目录、文件、权限；一致性、缓存和锁取决于协议实现。"
+      },
+      {
+        "title": "扩展与保护",
+        "explanation": "托管服务管理底层容量，按产品提供吞吐规格、快照及备份。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "挂载点",
+        "explanation": "本地文件树中映射远端文件系统的位置。"
+      },
+      {
+        "term": "NFS/SMB",
+        "explanation": "常见网络文件访问协议，具体语义不同。"
+      },
+      {
+        "term": "文件权限",
+        "explanation": "控制身份可以执行哪些文件操作。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "共享网络端点",
+        "explanation": "确保允许指定客户端访问，不暴露不必要端口。"
+      },
+      {
+        "name": "吞吐与性能模式",
+        "explanation": "按读写大小、并发和访问模式选择。"
+      },
+      {
+        "name": "权限与加密",
+        "explanation": "结合用户身份、目录权限和传输安全策略。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "挂载失败",
+        "check": "检查 DNS、网络可达性、协议版本、访问策略与客户端日志。"
+      },
+      {
+        "symptom": "共享访问迟缓",
+        "check": "比较本地客户端耗时、网络延迟、文件元数据操作和吞吐。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "吞吐量",
+        "unit": "MiB/s",
+        "meaning": "单位时间读写数据量。"
+      },
+      {
+        "name": "操作延迟",
+        "unit": "ms",
+        "meaning": "文件或元数据操作耗时。"
+      },
+      {
+        "name": "使用空间",
+        "unit": "GiB",
+        "meaning": "共享文件系统占用，统计口径依产品。"
+      }
+    ],
+    "misconception": "共享文件存储不同于对象 API；也不是每块云硬盘都支持多主机安全并发挂载。",
+    "quiz": {
+      "question": "两台应用主机需要访问同一路径的共享资料，适合优先评估？",
+      "choices": [
+        "仅分别安装独立系统盘",
+        "托管文件存储",
+        "只创建缓存副本"
+      ],
+      "answer": 1,
+      "explanation": "网络文件服务提供共享目录访问接口，需明确并发语义。"
+    },
+    "sources": [
+      {
+        "title": "EFS 工作原理（同类文件存储示例）",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+      },
+      {
+        "title": "文件存储简介",
+        "url": "https://docs.aws.amazon.com/efs/latest/ug/whatisefs.html"
+      }
+    ]
+  },
+  "backup": {
+    "analogy": "像为账房留历史档案，当前账本被误改后仍可从旧记录恢复。",
+    "mechanism": [
+      {
+        "title": "确定范围",
+        "explanation": "明确数据库或卷的保护范围、RPO、RTO 与一致性要求。"
+      },
+      {
+        "title": "制作历史副本",
+        "explanation": "按产品创建全量或增量备份、快照；数据库时间点恢复可能还需要连续日志。"
+      },
+      {
+        "title": "保留与保护",
+        "explanation": "管理历史保留、独立权限、加密和失败告警；防止误删影响源与备份。"
+      },
+      {
+        "title": "验证恢复",
+        "explanation": "将备份恢复至隔离环境，检查可读性、业务完整性、恢复点和耗时。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "RPO",
+        "explanation": "可接受的数据恢复点损失量，即回退时间目标。"
+      },
+      {
+        "term": "RTO",
+        "explanation": "恢复服务的目标时长。"
+      },
+      {
+        "term": "PITR",
+        "explanation": "在可用备份与连续日志范围内恢复指定时间点。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "备份周期与保留期",
+        "explanation": "结合恢复目标和数据变化率决定历史覆盖。"
+      },
+      {
+        "name": "备份范围",
+        "explanation": "确认数据、日志及必要配置是否包含。"
+      },
+      {
+        "name": "独立访问与恢复演练",
+        "explanation": "避免源资源与历史副本同时被误删，并定期测试恢复。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "备份显示成功但恢复失败",
+        "check": "核对备份链、日志连续性、权限、兼容版本与恢复目标。"
+      },
+      {
+        "symptom": "备份占用上涨",
+        "check": "检查全量/增量类型、变更率、保留期限和日志积压，不删除未知依赖。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "最近有效恢复点年龄",
+        "unit": "min",
+        "meaning": "当前时刻与最近可恢复时刻的间隔。"
+      },
+      {
+        "name": "备份成功率",
+        "unit": "%",
+        "meaning": "指定周期计划任务中成功比例，不替代恢复验证。"
+      },
+      {
+        "name": "恢复演练耗时",
+        "unit": "min",
+        "meaning": "实测恢复并通过检查所需时间。"
+      }
+    ],
+    "misconception": "高可用副本可能同步误删除操作，不能替代具有独立历史版本的备份；快照一致性还取决于产品和应用状态。",
+    "quiz": {
+      "question": "主库误删除一批订单，副本已同步删除，优先找什么？",
+      "choices": [
+        "独立历史备份及可用日志恢复点",
+        "只扩大副本数量",
+        "直接重启主库"
+      ],
+      "answer": 0,
+      "explanation": "历史备份和连续日志才能提供回到事故前的可能，具体由恢复覆盖和演练决定。"
+    },
+    "sources": [
+      {
+        "title": "PostgreSQL 时间点恢复",
+        "url": "https://www.postgresql.org/docs/16/continuous-archiving.html"
+      },
+      {
+        "title": "RDS 备份和恢复概念",
+        "url": "https://docs.aws.amazon.com/AmazonRDS/latest/gettingstartedguide/concepts.html"
+      }
+    ]
+  }
+}
