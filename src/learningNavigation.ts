@@ -46,6 +46,12 @@ export const labGuides=[
 {"id":"redis-persistence","mode":"tech","title":"Redis 宕机后的持久化","tag":"RDB / AOF / fsync / 重启恢复","resources":["redis","disk","app"]},
 {"id":"http-versions","mode":"tech","title":"HTTP 版本与队头阻塞","tag":"HTTP/1.1 / HTTP/2 / HTTP/3 / QUIC","resources":["user","elb","nginx","app","cdn"]},
 {"id":"concurrency","mode":"tech","title":"并发更新与丢失修改","tag":"线程交错 / 互斥锁 / 原子操作","resources":["app","ecs1","ecs2","container"]},
+{"id":"rabbitmq-ack","mode":"tech","title":"RabbitMQ 确认与重复投递","tag":"publisher confirm / basic.ack / 幂等","resources":["mq","app"]},
+{"id":"service-discovery","mode":"tech","title":"Consul 服务注册与健康发现","tag":"catalog / DNS / 健康检查 / TTL","resources":["app","k8s","dns"]},
+{"id":"rpc-deadline","mode":"tech","title":"gRPC 截止时间与业务提交","tag":"RPC / deadline / cancellation / 超时","resources":["app","nginx","rds"]},
+{"id":"browser-render","mode":"tech","title":"浏览器从 DOM 到像素","tag":"HTML / CSSOM / layout / paint / JavaScript","resources":["user","app"]},
+{"id":"delivery-pipeline","mode":"tech","title":"GitHub Actions / Jenkins 交付流水线","tag":"CI/CD / GitHub / Jenkins / runner / 制品 / 回滚","resources":["app","container","k8s"]},
+{"id":"model-pipeline","mode":"tech","title":"MLOps 模型训练、注册与灰度","tag":"MLflow / 数据版本 / 模型评估 / registry / 推理","resources":["app","obs","prom"]},
 ] as const;
 export type LabId=typeof labGuides[number]['id'];
 export const searchAliases:Record<string,string>={route:'路由 rip ospf bgp 距离向量 链路状态 最长前缀 as path',rds:'mysql postgresql pg oracle scn fra data guard rac 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡 tls https 证书 回源',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备 page cache fsync writeback 持久化 脏页',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes k8s 容器编排 etcd raft 共识',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr 时间点 wal 归档 数据误删',logs:'日志 loki',mq:'消息队列 kafka rabbitmq 分区 位点 offset consumer group',es:'elasticsearch elasticsearch lucene 倒排索引 搜索 引擎 refresh segment',container:'docker container 容器 镜像 overlayfs copy-up 写时复制'};
