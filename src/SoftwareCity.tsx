@@ -23,6 +23,8 @@ function building(d:District):Model{
  case 'terminal':box(0,-4,32,19,8,6,'#d7c7a2');roof(0,-4,35,23,14,7,'#6f9b88');box(0,2,16,13,8,5,dark);box(0,-5,33,6,13,22,c);box(0,-1.8,27,1,16,15,'#163950');box(-5,-1,12,1,23,2,light);box(-2,-1,18,1,18,1,light);box(0,11,29,7,8,2,light);break;
  case 'database':for(let i=0;i<3;i++){cyl(0,0,17,8+i*9,7,c);cyl(0,0,15,15+i*9,2,dark)}cyl(0,0,17,35,2,light);break;
  case 'containers':for(const [x,z,y,color] of [[-10,-8,8,c],[9,4,8,light],[-9,-8,19,'#88d7f5']] as const){box(x,z,17,26,y,10,color);for(let i=-8;i<12;i+=5)box(x+8.5,z+i,1,1.3,y+1,8,dark)}break;
+ case 'gate':box(-9,0,7,12,6,19,'#cfa779');box(9,0,7,12,6,19,'#cfa779');box(0,0,27,10,25,4,'#a97e5b');roof(0,0,31,15,29,7,'#936f5a');box(-12,10,5,8,6,8,'#d8c39b');break;
+ case 'mill':cyl(0,0,10,5,18,'#d1c7a5',8);cyl(0,0,12,23,4,'#819578',8);cyl(0,0,8,27,3,'#819578',8);box(0,10,3,4,13,18,'#897e60');box(0,10,21,4,20,3,'#a99e78');break;
  case 'tower':cyl(0,0,13,8,5,c,6);cyl(0,0,4,13,19,light,6);cyl(0,0,12,30,3,c,8);cyl(0,0,3,33,8,light,6);cyl(0,0,5,41,4,c,8);break;
  case 'chip':box(0,0,26,25,8,9,'#bb9a77');for(let j=-9;j<11;j+=6)box(j,12.8,2.2,1,10,4,'#716858');box(0,0,18,17,17,3,c);for(let j=-9;j<=9;j+=6){box(-16,j,8,2,9,2,light);box(16,j,8,2,9,2,light);box(j,-15,2,7,9,2,light);box(j,15,2,7,9,2,light)}break;
  case 'silos':for(const [x,z,h] of [[-10,-8,18],[10,-6,22],[0,11,13]]){cyl(x,z,7,8,h,c,8);cyl(x,z,7.3,8+h,2,light,8);cyl(x,z,5.2,10+h,2,'#a57567',8);cyl(x,z,2.6,12+h,2,'#a57567',8)}break;

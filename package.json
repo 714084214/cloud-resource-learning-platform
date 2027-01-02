@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "npm run check:principles && npm run check:enterprise && npm run check:animations && vite build",
+    "build": "npm run check:principles && npm run check:enterprise && npm run check:animations && npm run check:component-atlas && vite build",
     "preview": "vite preview",
     "check:principles": "node scripts/check-principles.mjs",
     "check:enterprise": "node --experimental-strip-types scripts/check-enterprise.mjs",
-    "check:animations": "node scripts/check-animations.mjs"
+    "check:animations": "node scripts/check-animations.mjs",
+    "check:component-atlas": "node --experimental-strip-types scripts/check-component-atlas.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",

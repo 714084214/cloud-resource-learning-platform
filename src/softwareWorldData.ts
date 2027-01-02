@@ -8,6 +8,8 @@ export const districts:District[]=[
 {id:'runtime',title:'系统与语言',short:'系统',en:'RUNTIME CORE',color:'#ffb277',x:-10,z:22,kind:'chip',question:'两次加一，为什么最终可能只加了一？',intro:'追到线程调度、共享内存和垃圾回收层，把“同时执行”拆成可以单步检查的动作。',labs:['concurrency','language-gc','filesystem-cache']},
 {id:'distributed',title:'缓存与消息',short:'中间件',en:'MESSAGE YARD',color:'#f59bd0',x:101,z:78,kind:'silos',question:'服务回复成功，为什么重启后刚写的值不见了？',intro:'对照缓存、持久化、复制与消息位点。一次成功响应并不能替所有系统做相同的保证。',labs:['redis-persistence','kafka','raft']},
 {id:'observe',title:'监控与排障',short:'观察站',en:'SIGNAL POST',color:'#f2d16b',x:-65,z:106,kind:'observatory',question:'延迟变高，先看哪一个指标才有用？',intro:'从用户现象反推指标，区分连接池等待、服务器连接和慢查询，再验证原因。',labs:['diagnosis','prometheus','connection','practice']},
+{id:'devops',title:'DevOps 与发布',short:'交付',en:'DELIVERY GATE',color:'#e4af74',x:65,z:-107,kind:'gate',question:'流水线是绿色，为什么线上仍然是旧代码？',intro:'把 Git 提交、GitHub Actions / Jenkins 执行、镜像仓库与部署目标连起来，找到最后实际成功的一步。',labs:['delivery-pipeline','docker-layers','pod-control']},
+{id:'mlops',title:'MLOps 与模型交付',short:'模型',en:'MODEL WORKS',color:'#9bc59b',x:28,z:117,kind:'mill',question:'训练结束、评估通过、已注册、已上线，分别意味着什么？',intro:'用可回放的模型交付看数据版本、评估门槛、模型注册与灰度监控；本例不运行真实训练。',labs:['model-pipeline','prometheus']},
 ];
 export type Frame={zone:string;label:string;detail:string;signal:string};
 export const routes:{id:string;title:string;summary:string;source:[string,string][];steps:Frame[]}[]=[
