@@ -1,0 +1,616 @@
+{
+  "ecs1": {
+    "analogy": "像租一台有独立操作系统的电脑：云厂商提供虚拟硬件，你负责安装和运行软件。",
+    "mechanism": [
+      {
+        "title": "创建虚拟机",
+        "explanation": "选择 vCPU、内存、系统镜像和系统盘。虚拟化层向客户机提供计算资源，客户机操作系统负责自己的进程。"
+      },
+      {
+        "title": "接入网络",
+        "explanation": "网卡关联子网并获得私网地址，路由决定可达路径，安全组限制允许进入或离开的流量。"
+      },
+      {
+        "title": "启动应用",
+        "explanation": "系统启动 Nginx 和订单应用，各自作为进程监听约定端口，服务才具备接受连接的条件。"
+      },
+      {
+        "title": "处理请求",
+        "explanation": "ELB 将请求转发给健康后端；操作系统调度线程，应用读写数据库或缓存后返回结果。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "vCPU",
+        "explanation": "供虚拟机使用的虚拟处理器，不一定等于独占物理核心。"
+      },
+      {
+        "term": "镜像",
+        "explanation": "创建系统盘时用来初始化操作系统和软件环境的模板。"
+      },
+      {
+        "term": "进程",
+        "explanation": "操作系统管理的程序运行实例，有自己的地址空间和资源。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "实例规格",
+        "explanation": "vCPU 与内存需按真实负载选型，升级规格不能替代应用排查。"
+      },
+      {
+        "name": "子网及安全组",
+        "explanation": "配置私网网卡和必要的入站、出站规则。"
+      },
+      {
+        "name": "系统盘与数据盘",
+        "explanation": "区分操作系统文件与持久化数据，保留独立备份。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "实例显示运行但页面无法访问",
+        "check": "检查目标端口是否监听、后端健康、网络策略与应用日志，运行状态不代表服务可用。"
+      },
+      {
+        "symptom": "响应突然变慢",
+        "check": "同一时间窗口查看 CPU、内存、磁盘和应用依赖，区分资源瓶颈与等待。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "CPU 使用率",
+        "unit": "%",
+        "meaning": "窗口内 CPU 忙碌比例，高值需要结合负载及等待。"
+      },
+      {
+        "name": "可用内存",
+        "unit": "MiB",
+        "meaning": "可供新分配的内存，不能简单把所有缓存算作不可用。"
+      },
+      {
+        "name": "磁盘读写延迟",
+        "unit": "ms",
+        "meaning": "I/O 从提交到完成的耗时。"
+      }
+    ],
+    "misconception": "ECS 不等于应用本身；即使虚拟机正常，进程仍可能退出或连接失败。",
+    "quiz": {
+      "question": "ELB 判定 ECS-1 不健康，但云控制台显示运行，应优先做什么？",
+      "choices": [
+        "直接扩大磁盘",
+        "检查后端端口和应用健康",
+        "关闭所有安全策略"
+      ],
+      "answer": 1,
+      "explanation": "虚拟机运行与应用可用是不同层次，先定位请求中断环节。"
+    },
+    "sources": [
+      {
+        "title": "华为云：ECS 实例概览",
+        "url": "https://support.huaweicloud.com/intl/en-us/usermanual-ecs/ecs_03_7005.html"
+      },
+      {
+        "title": "华为云：ECS 规格",
+        "url": "https://support.huaweicloud.com/intl/en-us/productdesc-ecs/ecs_01_0009.html"
+      },
+      {
+        "title": "华为云：ELB 健康检查",
+        "url": "https://support.huaweicloud.com/intl/en-us/usermanual-elb/elb_ug_hc_0001.html"
+      }
+    ]
+  },
+  "ecs2": {
+    "analogy": "像另一家提供同样商品的门店，主店关闭时它能接客，但前提是门店真的开着、库存和流程一致。",
+    "mechanism": [
+      {
+        "title": "准备第二台",
+        "explanation": "使用兼容版本的镜像或独立部署流程，配置同一类应用和必要访问权限。"
+      },
+      {
+        "title": "注册后端",
+        "explanation": "按实际部署将 ECS-2 的地址与端口加入 ELB 后端组，健康检查达到要求后具备接流条件。"
+      },
+      {
+        "title": "隔离故障",
+        "explanation": "ECS-1 不健康时，典型配置下 ELB 停止向它分发新的请求；已有连接可能断开。"
+      },
+      {
+        "title": "承担流量",
+        "explanation": "ECS-2 承担剩余流量，应用依赖共享或一致的数据服务；本地会话和文件不一定能同步。"
+      },
+      {
+        "title": "恢复冗余",
+        "explanation": "故障恢复后重新确认版本、健康检查与容量，再安全接回流量。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "横向扩容",
+        "explanation": "增加实例数量，而非给单台增加 CPU 或内存。"
+      },
+      {
+        "term": "健康检查",
+        "explanation": "负载均衡器用探测结果判断后端是否应接收流量。"
+      },
+      {
+        "term": "故障域",
+        "explanation": "可能同时受一个故障影响的一组资源，跨可用区部署可降低部分共同风险。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "后端端口",
+        "explanation": "应与实际应用监听和安全策略一致。"
+      },
+      {
+        "name": "权重与健康策略",
+        "explanation": "按健康检查协议、路径、间隔与阈值配置，切换不是瞬间发生。"
+      },
+      {
+        "name": "跨实例状态",
+        "explanation": "将必须共享的业务状态存到合适的外部服务，避免依赖单机文件。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "切换后仍返回错误",
+        "check": "检查 ECS-2 的应用版本、依赖连接与健康响应；不要仅看实例状态。"
+      },
+      {
+        "symptom": "切换后延迟升高",
+        "check": "检查剩余实例容量、请求率、错误率与数据库连接负载。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "健康后端数",
+        "unit": "个",
+        "meaning": "后端组可接流节点数量，减少意味着冗余降低。"
+      },
+      {
+        "name": "单实例请求率",
+        "unit": "req/s",
+        "meaning": "当前实例承担的请求数量，故障后可能升高。"
+      },
+      {
+        "name": "CPU 使用率",
+        "unit": "%",
+        "meaning": "确认接流节点是否逼近运算能力。"
+      }
+    ],
+    "misconception": "两台 ECS 并不等于所有故障都无感；共享数据库、会话和同一故障域可能仍是单点。",
+    "quiz": {
+      "question": "ECS-1 失效后 ECS-2 正常接流，但用户购物车丢失。最应关注什么？",
+      "choices": [
+        "DNS TTL",
+        "ECS-1 的 CPU 型号",
+        "会话是否只存在 ECS-1 内存"
+      ],
+      "answer": 2,
+      "explanation": "将入口流量切换到另一台机器，并不会自动搬运本地业务状态。"
+    },
+    "sources": [
+      {
+        "title": "华为云：ECS 实例概览",
+        "url": "https://support.huaweicloud.com/intl/en-us/usermanual-ecs/ecs_03_7005.html"
+      },
+      {
+        "title": "华为云：ELB 健康检查",
+        "url": "https://support.huaweicloud.com/intl/en-us/usermanual-elb/elb_ug_hc_0001.html"
+      }
+    ]
+  },
+  "nginx": {
+    "analogy": "像办公楼接待台，知道哪个窗口处理哪类业务；接待台本身不负责所有业务审批。",
+    "mechanism": [
+      {
+        "title": "接收 HTTP 请求",
+        "explanation": "监听指定地址和端口，按 Host 选择虚拟主机。若在本机终止 TLS，则先建立加密连接。"
+      },
+      {
+        "title": "匹配规则",
+        "explanation": "根据请求路径等条件匹配处理规则；可直接返回静态文件或交给上游。"
+      },
+      {
+        "title": "代理应用",
+        "explanation": "反向代理建立或复用到上游的连接，配置转发头、超时与缓冲；上游可能是本机或其他实例。"
+      },
+      {
+        "title": "响应与记录",
+        "explanation": "读取上游结果并转回客户端，访问日志和错误日志帮助定位响应阶段。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "反向代理",
+        "explanation": "客户只接触代理地址，代理代表服务端访问真正提供业务的上游。"
+      },
+      {
+        "term": "upstream",
+        "explanation": "一组可参与转发选择的后端服务地址。"
+      },
+      {
+        "term": "worker",
+        "explanation": "Nginx 负责实际处理连接和 I/O 的工作进程。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "listen/server_name",
+        "explanation": "分别关联监听地址端口和域名匹配。"
+      },
+      {
+        "name": "location/proxy_pass",
+        "explanation": "决定请求路径如何匹配，以及向哪里转发。"
+      },
+      {
+        "name": "代理超时",
+        "explanation": "区分连接建立、发送和读取阶段的等待时间，不等于统一总耗时。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "502",
+        "check": "核对上游地址端口、进程存活、协议和错误日志，而不是直接重启所有服务。"
+      },
+      {
+        "symptom": "504",
+        "check": "检查上游响应与连接阶段耗时、应用依赖、代理超时配置。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "请求率",
+        "unit": "req/s",
+        "meaning": "访问日志或采集器统计的每秒请求数。"
+      },
+      {
+        "name": "请求/上游耗时",
+        "unit": "s 或 ms",
+        "meaning": "分别对照完整代理耗时和上游阶段耗时，采集口径需一致。"
+      },
+      {
+        "name": "5xx 比例",
+        "unit": "%",
+        "meaning": "服务器侧错误比例，用状态码和上游错误区分故障。"
+      }
+    ],
+    "misconception": "Nginx 是可自行部署的软件，能反向代理和负载均衡，但与云厂商托管 ELB 的网络接入、管理边界不同。",
+    "quiz": {
+      "question": "Nginx 返回 502，而 ECS 仍正常运行，首先检查？",
+      "choices": [
+        "上游应用地址、端口及错误日志",
+        "增加公网带宽",
+        "把所有请求改成静态文件"
+      ],
+      "answer": 0,
+      "explanation": "502 通常提示代理无法收到有效上游响应，先定位代理到应用的链路。"
+    },
+    "sources": [
+      {
+        "title": "NGINX：HTTP 反向代理模块",
+        "url": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"
+      },
+      {
+        "title": "华为云：ECS 实例概览",
+        "url": "https://support.huaweicloud.com/intl/en-us/usermanual-ecs/ecs_03_7005.html"
+      }
+    ]
+  },
+  "app": {
+    "analogy": "像订单办理柜台，接过表单后检查内容、查库存、写订单再给回执。",
+    "mechanism": [
+      {
+        "title": "接收与校验",
+        "explanation": "进程通过监听端口或运行时接受请求，解析路由、身份和输入。"
+      },
+      {
+        "title": "排队和执行",
+        "explanation": "工作线程、事件循环或任务执行器处理业务；资源不足时队列可能积压。"
+      },
+      {
+        "title": "访问依赖",
+        "explanation": "根据业务访问缓存、数据库或其他服务；连接池复用连接，超时限制等待。"
+      },
+      {
+        "title": "返回响应",
+        "explanation": "产生响应状态和业务结果，并记录请求耗时与错误信息。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "进程/线程",
+        "explanation": "进程由操作系统管理；线程是进程内的执行路径，具体并发方式由运行时决定。"
+      },
+      {
+        "term": "连接池",
+        "explanation": "复用有限数量的连接；等待池空闲与数据库上限饱和并非同一问题。"
+      },
+      {
+        "term": "吞吐量与延迟",
+        "explanation": "前者是单位时间工作量，后者是完成一项工作所需时间。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "并发及队列",
+        "explanation": "线程数或异步并发控制不能脱离可用 CPU 和依赖容量。"
+      },
+      {
+        "name": "连接池大小",
+        "explanation": "按实际数据库连接预算与请求分布决定，不能无限放大。"
+      },
+      {
+        "name": "调用超时",
+        "explanation": "按依赖与整条请求的时间预算设置，重试还需考虑幂等性。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "请求积压且 CPU 低",
+        "check": "检查线程或连接池等待和依赖延迟，低 CPU 不代表服务健康。"
+      },
+      {
+        "symptom": "只有少数请求突然很慢",
+        "check": "查看延迟分布、错误码和相应请求链路，不只看平均值。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "请求率",
+        "unit": "req/s",
+        "meaning": "单位时间到达或完成的请求量，必须区分口径。"
+      },
+      {
+        "name": "p95 响应耗时",
+        "unit": "ms",
+        "meaning": "在设定窗口内，约 95% 的观测耗时不大于该值。"
+      },
+      {
+        "name": "错误率",
+        "unit": "%",
+        "meaning": "失败请求占比，按业务/HTTP 口径分别定义。"
+      }
+    ],
+    "misconception": "应用处理业务逻辑，ECS 提供运行环境；只增加服务器并不一定能解决数据库锁等待或串行瓶颈。",
+    "quiz": {
+      "question": "应用 p95 上升但主机 CPU 只有 20%，首先如何判断？",
+      "choices": [
+        "直接把 CPU 翻倍",
+        "查看连接池、队列和上游依赖耗时",
+        "关闭监控"
+      ],
+      "answer": 1,
+      "explanation": "线程等待外部服务时 CPU 可能并不忙，需沿完整请求链观察等待。"
+    },
+    "sources": [
+      {
+        "title": "Prometheus：应用指标实践",
+        "url": "https://prometheus.io/docs/practices/instrumentation/"
+      },
+      {
+        "title": "Kubernetes：容器资源管理",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      }
+    ]
+  },
+  "container": {
+    "analogy": "像按统一清单打包好的工作台，搬到另一台兼容主机后可以启动同一套软件，但仍借用宿主机内核。",
+    "mechanism": [
+      {
+        "title": "准备镜像",
+        "explanation": "将程序、运行时依赖和文件打成镜像；镜像本身不是正在运行的程序。"
+      },
+      {
+        "title": "创建运行环境",
+        "explanation": "容器运行时取得镜像、创建可写层和隔离环境，按配置启动进程。"
+      },
+      {
+        "title": "控制资源",
+        "explanation": "Linux 容器借助命名空间隔离视图，cgroup 管控 CPU、内存等使用；共享宿主机内核。"
+      },
+      {
+        "title": "使用网络与数据",
+        "explanation": "容器网络提供通信；持久数据宜挂载外部卷，而非依赖容器可写层。"
+      },
+      {
+        "title": "停止或替换",
+        "explanation": "终止进程或按管理策略重新创建容器，应用状态与持久存储需要单独管理。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "镜像与容器",
+        "explanation": "镜像是模板，容器是用该模板启动的一次运行实例。"
+      },
+      {
+        "term": "命名空间",
+        "explanation": "让不同进程看到隔离的进程、网络等资源视图。"
+      },
+      {
+        "term": "cgroup",
+        "explanation": "对进程集合计量和限制资源使用。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "镜像版本",
+        "explanation": "选择经过校验的明确版本或摘要，避免预期之外的变更。"
+      },
+      {
+        "name": "CPU/内存限制",
+        "explanation": "CPU 普通限额可能节流；达到内存限制可能触发 OOM 处理。"
+      },
+      {
+        "name": "挂载及环境变量",
+        "explanation": "配置持久化目录与非机密运行参数，机密需专门管理。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "容器频繁退出",
+        "check": "检查退出状态、应用日志、是否达到内存限制及运行时事件。"
+      },
+      {
+        "symptom": "容器很慢但宿主 CPU 有余量",
+        "check": "检查容器 CPU 限制与节流指标，以及应用依赖。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "CPU 使用量",
+        "unit": "core",
+        "meaning": "窗口内消耗 CPU 时间折算为等效核心数。"
+      },
+      {
+        "name": "内存使用量",
+        "unit": "MiB",
+        "meaning": "容器内存占用量；实际指标可能包括不同类型缓存。"
+      },
+      {
+        "name": "CPU 节流时间",
+        "unit": "s",
+        "meaning": "累计因 CPU 配额不足受到节流的时间，关注窗口内增量。"
+      }
+    ],
+    "misconception": "Linux 容器通常共享宿主机内核，不是每个容器都运行独立完整的内核；容器也不是天然等同安全虚拟机。",
+    "quiz": {
+      "question": "容器应用 CPU 使用率并未让宿主机满载，却一直被节流，最应检查？",
+      "choices": [
+        "公网 IP",
+        "DNS 记录",
+        "容器 CPU quota/limit"
+      ],
+      "answer": 2,
+      "explanation": "容器可能先命中自身资源限额，而整台机器仍有空余资源。"
+    },
+    "sources": [
+      {
+        "title": "Docker：容器概念",
+        "url": "https://docs.docker.com/learn/content/what-is-a-container/"
+      },
+      {
+        "title": "Kubernetes：容器资源管理",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      },
+      {
+        "title": "Linux：CPU 带宽控制",
+        "url": "https://docs.kernel.org/scheduler/sched-bwc.html"
+      }
+    ]
+  },
+  "k8s": {
+    "analogy": "像管理连锁店的调度中心：总部要求有几家店，调度中心安排开店位置，再通过统一号码引导顾客到开门的门店。",
+    "mechanism": [
+      {
+        "title": "声明目标",
+        "explanation": "Deployment 指定模板与期望副本，控制器通过 ReplicaSet 维持所需 Pod 数。"
+      },
+      {
+        "title": "安排节点",
+        "explanation": "调度器选择符合资源请求和约束的节点；节点组件与容器运行时启动 Pod 内容器。"
+      },
+      {
+        "title": "判断就绪",
+        "explanation": "就绪状态影响 Pod 是否进入通常的 Service 可用后端；存活探针失败可按策略重启容器。"
+      },
+      {
+        "title": "通过 Service 访问",
+        "explanation": "Service 提供稳定服务抽象，通过标签等关联后端，访问流量经集群数据平面转发。"
+      },
+      {
+        "title": "持续调谐",
+        "explanation": "Pod 被删除时控制器可能创建新身份的 Pod；扩缩容改变期望副本，实际状态逐步追赶。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "Pod",
+        "explanation": "共同调度的一组容器，通常共享网络命名空间，可共享存储卷。"
+      },
+      {
+        "term": "Deployment/ReplicaSet",
+        "explanation": "管理应用期望状态和副本，不是用户请求必经的代理。"
+      },
+      {
+        "term": "Service/EndpointSlice",
+        "explanation": "提供稳定入口抽象并记录后端地址及就绪等条件。"
+      },
+      {
+        "term": "request/limit",
+        "explanation": "request 用于调度等资源判断，limit 限制运行时可用资源。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "replicas 与 selector",
+        "explanation": "期望数量及标签匹配规则；控制器和 Service 的选择器作用不同。"
+      },
+      {
+        "name": "resources.requests/limits",
+        "explanation": "给出调度资源需求和运行约束。"
+      },
+      {
+        "name": "readiness/liveness/startup",
+        "explanation": "就绪控制是否适合接流，存活检查可触发重启，启动探针保护慢启动。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "Pod Running 却没有流量",
+        "check": "核对 readiness、Service selector、EndpointSlice 条件和目标端口。"
+      },
+      {
+        "symptom": "Pod 长期 Pending",
+        "check": "查看调度事件、资源 requests、节点限制、亲和规则和镜像/存储等相关状态。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "期望/就绪副本数",
+        "unit": "个",
+        "meaning": "两者差距能显示发布或恢复进度，不是唯一故障信号。"
+      },
+      {
+        "name": "容器重启次数",
+        "unit": "次",
+        "meaning": "窗口增量反映是否出现反复重启，结合原因和事件。"
+      },
+      {
+        "name": "资源请求及实际使用量",
+        "unit": "core / MiB",
+        "meaning": "比对节点容量、请求与实际负载，不能互相代替。"
+      }
+    ],
+    "misconception": "Kubernetes 不等于容器运行时；它协调容器在节点上的运行。拥有多个 Pod 也不保证无损故障转移。",
+    "quiz": {
+      "question": "Pod 为 Running 但 readiness 失败，普通 Service 应如何接流？",
+      "choices": [
+        "通常不会把新流量发给该未就绪 Pod",
+        "Deployment 自动转发所有请求",
+        "必然立即创建另一 Pod"
+      ],
+      "answer": 0,
+      "explanation": "运行状态和就绪不同；正常 Service 依据就绪后端选择，新建副本由控制器期望状态决定。"
+    },
+    "sources": [
+      {
+        "title": "Kubernetes：Pod 生命周期",
+        "url": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+      },
+      {
+        "title": "Kubernetes：容器资源管理",
+        "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/"
+      },
+      {
+        "title": "Kubernetes：Service",
+        "url": "https://kubernetes.io/docs/concepts/services-networking/service/"
+      },
+      {
+        "title": "Kubernetes：Deployment",
+        "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/"
+      }
+    ]
+  }
+}
