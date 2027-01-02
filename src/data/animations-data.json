@@ -1,0 +1,2050 @@
+{
+  "redis": {
+    "title": "Redis 缓存：命中、未命中与应用回源",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用",
+        "kind": "compute",
+        "x": 15,
+        "y": 50
+      },
+      {
+        "id": "dict",
+        "label": "键字典",
+        "kind": "process",
+        "x": 48,
+        "y": 24
+      },
+      {
+        "id": "obj",
+        "label": "内存值对象",
+        "kind": "data",
+        "x": 83,
+        "y": 24
+      },
+      {
+        "id": "db",
+        "label": "RDS 数据库",
+        "kind": "data",
+        "x": 80,
+        "y": 76
+      }
+    ],
+    "variants": [
+      {
+        "id": "hit",
+        "label": "缓存命中",
+        "frames": [
+          {
+            "title": "按键定位",
+            "caption": "应用发起 GET，字典根据键查找条目；这里不模拟具体哈希算法。",
+            "active": [
+              "app",
+              "dict"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "dict",
+                "label": "GET k",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "dict": "查找订单键"
+            }
+          },
+          {
+            "title": "检查并取值",
+            "caption": "存在且未过期的键指向对应内存值对象。",
+            "active": [
+              "dict",
+              "obj"
+            ],
+            "signals": [
+              {
+                "from": "dict",
+                "to": "obj",
+                "label": "读取值",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "dict": "命中",
+              "obj": "订单值有效"
+            }
+          },
+          {
+            "title": "直接返回",
+            "caption": "Redis 返回缓存值，应用无需访问 RDS。",
+            "active": [
+              "obj",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "obj",
+                "to": "app",
+                "label": "缓存响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "dict": "命中",
+              "obj": "有效",
+              "db": "不访问"
+            },
+            "metric": {
+              "name": "本次是否回源",
+              "value": "0",
+              "unit": "次",
+              "meaning": "仅观察此请求"
+            }
+          }
+        ]
+      },
+      {
+        "id": "miss",
+        "label": "未命中 / TTL 到期",
+        "frames": [
+          {
+            "title": "缓存查找",
+            "caption": "应用读取键，发现不存在或已逻辑过期。物理内存释放时机另行决定。",
+            "active": [
+              "app",
+              "dict"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "dict",
+                "label": "GET k",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "dict": "过期或不存在",
+              "obj": "不可读"
+            }
+          },
+          {
+            "title": "通知未命中",
+            "caption": "Redis 返回空值，不会自动查询数据库。",
+            "active": [
+              "dict",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "dict",
+                "to": "app",
+                "label": "NULL",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "dict": "未命中",
+              "db": "尚未访问"
+            }
+          },
+          {
+            "title": "应用回源",
+            "caption": "由应用按 cache-aside 策略访问 RDS；必要时实施限流等保护。",
+            "active": [
+              "app",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "db",
+                "label": "查订单",
+                "kind": "data"
+              },
+              {
+                "from": "db",
+                "to": "app",
+                "label": "订单结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "db": "已返回"
+            }
+          },
+          {
+            "title": "回填并设 TTL",
+            "caption": "应用将结果写回缓存，后续请求可以命中。",
+            "active": [
+              "app",
+              "dict",
+              "obj"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "dict",
+                "label": "SET + TTL",
+                "kind": "data"
+              },
+              {
+                "from": "dict",
+                "to": "obj",
+                "label": "关联值",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "dict": "已回填",
+              "obj": "TTL 60s",
+              "db": "回源完成"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "rds",
+      "left": "Redis 面向内存键和值、常用于缓存、高速数据结构。",
+      "right": "RDS 提供持久事务、约束和关系型查询。",
+      "decision": "订单事实通常在 RDS；缓存派生视图可用 Redis，不能把两者默认视为同一种数据源。"
+    },
+    "source": "https://redis.io/docs/latest/develop/using-commands/keyspace/"
+  },
+  "rds": {
+    "title": "关系型数据库：SQL 计划与数据页",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "SQL 客户端",
+        "kind": "user",
+        "x": 14,
+        "y": 50
+      },
+      {
+        "id": "plan",
+        "label": "解析/优化器",
+        "kind": "process",
+        "x": 48,
+        "y": 14
+      },
+      {
+        "id": "exec",
+        "label": "执行器",
+        "kind": "process",
+        "x": 48,
+        "y": 52
+      },
+      {
+        "id": "index",
+        "label": "索引页",
+        "kind": "data",
+        "x": 84,
+        "y": 30
+      },
+      {
+        "id": "heap",
+        "label": "数据页",
+        "kind": "storage",
+        "x": 84,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "index",
+        "label": "选择索引路径",
+        "frames": [
+          {
+            "title": "解析与规划",
+            "caption": "以 PostgreSQL 为例，解析 SQL 和绑定参数，优化器估算不同路径。",
+            "active": [
+              "client",
+              "plan"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "plan",
+                "label": "WHERE id = $1",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "plan": "生成计划"
+            }
+          },
+          {
+            "title": "定位候选",
+            "caption": "执行器按计划访问索引，取得堆元组位置，不保证每条 SQL 都选择索引。",
+            "active": [
+              "plan",
+              "exec",
+              "index"
+            ],
+            "signals": [
+              {
+                "from": "plan",
+                "to": "exec",
+                "label": "Index Scan",
+                "kind": "control"
+              },
+              {
+                "from": "exec",
+                "to": "index",
+                "label": "定位 id",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "index": "候选位置"
+            }
+          },
+          {
+            "title": "读取数据与判断可见性",
+            "caption": "根据位置访问堆页（缓冲命中不等于磁盘读取），检查行可见性。",
+            "active": [
+              "index",
+              "exec",
+              "heap"
+            ],
+            "signals": [
+              {
+                "from": "index",
+                "to": "exec",
+                "label": "元组位置",
+                "kind": "data"
+              },
+              {
+                "from": "exec",
+                "to": "heap",
+                "label": "访问数据页",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "heap": "行可见"
+            }
+          },
+          {
+            "title": "返回结果",
+            "caption": "执行器经协议返回订单行，示例只读查询没有更新数据。",
+            "active": [
+              "heap",
+              "exec",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "heap",
+                "to": "exec",
+                "label": "行值",
+                "kind": "data"
+              },
+              {
+                "from": "exec",
+                "to": "client",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "exec": "完成"
+            },
+            "metric": {
+              "name": "返回行",
+              "value": "1",
+              "unit": "行",
+              "meaning": "示意主键等值查询"
+            }
+          }
+        ]
+      },
+      {
+        "id": "scan",
+        "label": "选择顺序扫描",
+        "frames": [
+          {
+            "title": "宽范围查询",
+            "caption": "大量行符合条件；索引回表可能随机访问许多页。",
+            "active": [
+              "client",
+              "plan"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "plan",
+                "label": "WHERE amount > ...",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "plan": "估算大量候选"
+            }
+          },
+          {
+            "title": "规划顺序扫描",
+            "caption": "优化器选择代价较低的示意路径，真实计划还可能使用 Bitmap Scan。",
+            "active": [
+              "plan",
+              "exec"
+            ],
+            "signals": [
+              {
+                "from": "plan",
+                "to": "exec",
+                "label": "Seq Scan",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "index": "不使用",
+              "exec": "顺序扫描"
+            }
+          },
+          {
+            "title": "扫描并过滤",
+            "caption": "执行器访问表的数据页，检查条件与 MVCC 可见性。",
+            "active": [
+              "exec",
+              "heap"
+            ],
+            "signals": [
+              {
+                "from": "exec",
+                "to": "heap",
+                "label": "逐页访问",
+                "kind": "data"
+              },
+              {
+                "from": "heap",
+                "to": "exec",
+                "label": "候选行",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "heap": "过滤行"
+            }
+          },
+          {
+            "title": "返回多行",
+            "caption": "实际结果行数与规划估计可能不同；不能据此断言索引失效。",
+            "active": [
+              "exec",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "exec",
+                "to": "client",
+                "label": "结果行",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "exec": "完成"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "dds",
+      "left": "关系数据库组织表、行与约束，适合复杂关系和事务。",
+      "right": "文档数据库以文档为主要读写单位，字段可嵌套。",
+      "decision": "按数据模型、访问方式及事务要求选，不按 SQL/NoSQL 口号。"
+    },
+    "source": "https://www.postgresql.org/docs/16/query-path.html"
+  },
+  "dds": {
+    "title": "文档数据库：查询嵌套属性",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用",
+        "kind": "compute",
+        "x": 15,
+        "y": 50
+      },
+      {
+        "id": "engine",
+        "label": "文档查询引擎",
+        "kind": "process",
+        "x": 48,
+        "y": 24
+      },
+      {
+        "id": "index",
+        "label": "字段索引",
+        "kind": "data",
+        "x": 83,
+        "y": 20
+      },
+      {
+        "id": "coll",
+        "label": "商品集合",
+        "kind": "storage",
+        "x": 83,
+        "y": 75
+      }
+    ],
+    "variants": [
+      {
+        "id": "indexed",
+        "label": "按商品编号查文档",
+        "frames": [
+          {
+            "title": "发送查询",
+            "caption": "以 MongoDB 类文档引擎示例，按商品编号发起查询。",
+            "active": [
+              "app",
+              "engine"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "engine",
+                "label": "find({sku})",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "engine": "匹配字段"
+            }
+          },
+          {
+            "title": "索引定位",
+            "caption": "sku 索引提供候选文档位置，不必遍历整个集合。",
+            "active": [
+              "engine",
+              "index"
+            ],
+            "signals": [
+              {
+                "from": "engine",
+                "to": "index",
+                "label": "查 sku",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "index": "候选文档"
+            }
+          },
+          {
+            "title": "获取嵌套文档",
+            "caption": "读取匹配文档，可包含颜色、尺寸等不同形态字段。",
+            "active": [
+              "engine",
+              "coll"
+            ],
+            "signals": [
+              {
+                "from": "engine",
+                "to": "coll",
+                "label": "获取文档",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "coll": "{sku, attrs:{…}}"
+            }
+          },
+          {
+            "title": "返回结构化对象",
+            "caption": "返回文档或投影字段。文档内部字段仍需业务约束。",
+            "active": [
+              "coll",
+              "engine",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "coll",
+                "to": "engine",
+                "label": "文档",
+                "kind": "data"
+              },
+              {
+                "from": "engine",
+                "to": "app",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "engine": "完成"
+            }
+          }
+        ]
+      },
+      {
+        "id": "unindexed",
+        "label": "未建立属性索引",
+        "frames": [
+          {
+            "title": "查询嵌套字段",
+            "caption": "查询特定属性，如 attrs.color；示例未建立可用索引。",
+            "active": [
+              "app",
+              "engine"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "engine",
+                "label": "find({attrs.color})",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "engine": "检查可用索引"
+            }
+          },
+          {
+            "title": "集合扫描",
+            "caption": "查询引擎检查集合中的文档，过滤匹配属性。",
+            "active": [
+              "engine",
+              "coll"
+            ],
+            "signals": [
+              {
+                "from": "engine",
+                "to": "coll",
+                "label": "扫描文档",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "index": "无可用索引",
+              "coll": "扫描候选"
+            }
+          },
+          {
+            "title": "筛选返回",
+            "caption": "扫描数量可能远高于输出数量；先查看执行计划，再评估索引。",
+            "active": [
+              "coll",
+              "engine",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "coll",
+                "to": "engine",
+                "label": "匹配文档",
+                "kind": "data"
+              },
+              {
+                "from": "engine",
+                "to": "app",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "coll": "扫描 1000",
+              "engine": "返回 3"
+            },
+            "metric": {
+              "name": "扫描文档",
+              "value": "1000",
+              "unit": "个",
+              "meaning": "仅虚构示例，不是性能阈值"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "rds",
+      "left": "文档库支持嵌套灵活属性，但仍须建立数据模型、索引和一致性约束。",
+      "right": "关系库擅长多表关联和成熟 SQL 事务。",
+      "decision": "商品规格可用文档；订单事务可用关系库，具体能力取决于引擎版本。"
+    },
+    "source": "https://www.mongodb.com/docs/manual/indexes/"
+  },
+  "obs": {
+    "title": "对象存储：对象键、鉴权和完整对象",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "客户端",
+        "kind": "user",
+        "x": 15,
+        "y": 45
+      },
+      {
+        "id": "auth",
+        "label": "访问策略",
+        "kind": "security",
+        "x": 50,
+        "y": 16
+      },
+      {
+        "id": "api",
+        "label": "对象 API",
+        "kind": "process",
+        "x": 50,
+        "y": 50
+      },
+      {
+        "id": "bucket",
+        "label": "桶 / 对象",
+        "kind": "storage",
+        "x": 83,
+        "y": 50
+      }
+    ],
+    "variants": [
+      {
+        "id": "put",
+        "label": "上传并下载对象",
+        "frames": [
+          {
+            "title": "授权检查",
+            "caption": "通过临时凭证或身份访问限定桶及对象键。",
+            "active": [
+              "client",
+              "api",
+              "auth"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "api",
+                "label": "PUT /photo.jpg",
+                "kind": "data"
+              },
+              {
+                "from": "api",
+                "to": "auth",
+                "label": "确认权限",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "auth": "授权"
+            }
+          },
+          {
+            "title": "对象入库",
+            "caption": "保存对象内容与元数据，服务管理底层分布。",
+            "active": [
+              "api",
+              "bucket"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "bucket",
+                "label": "对象 + 元数据",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "bucket": "photo.jpg"
+            }
+          },
+          {
+            "title": "对象读取",
+            "caption": "使用对象键执行 GET；支持哪些范围读取操作需看产品。",
+            "active": [
+              "client",
+              "api",
+              "bucket"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "api",
+                "label": "GET /photo.jpg",
+                "kind": "data"
+              },
+              {
+                "from": "api",
+                "to": "bucket",
+                "label": "定位键",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "bucket": "已定位"
+            }
+          },
+          {
+            "title": "下载返回",
+            "caption": "返回完整对象或请求的字节范围。",
+            "active": [
+              "bucket",
+              "api",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "bucket",
+                "to": "api",
+                "label": "对象内容",
+                "kind": "data"
+              },
+              {
+                "from": "api",
+                "to": "client",
+                "label": "下载",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "api": "200"
+            }
+          }
+        ]
+      },
+      {
+        "id": "denied",
+        "label": "上传权限被拒",
+        "frames": [
+          {
+            "title": "请求上传",
+            "caption": "客户端持有错误或已过期的短期凭证。",
+            "active": [
+              "client",
+              "api"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "api",
+                "label": "PUT",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "api": "收到上传"
+            }
+          },
+          {
+            "title": "授权拒绝",
+            "caption": "对象权限检查失败；不能靠公开整个桶来解决。",
+            "active": [
+              "api",
+              "auth"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "auth",
+                "label": "核验凭证",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "auth": "拒绝"
+            }
+          },
+          {
+            "title": "拒绝写入",
+            "caption": "API 返回 403 等授权错误；本请求未写入对象。",
+            "active": [
+              "api",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "client",
+                "label": "403",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "bucket": "未写入",
+              "api": "失败"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "file",
+      "left": "对象存储按桶和对象键访问，常通过 HTTP API。",
+      "right": "文件存储提供共享目录、文件接口及协议语义。",
+      "decision": "大型媒体适合对象 API；多主机共享目录、文件内写入需评估文件服务。"
+    },
+    "source": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+  },
+  "es": {
+    "title": "Elasticsearch：分词、倒排与搜索刷新",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "商品应用",
+        "kind": "compute",
+        "x": 15,
+        "y": 48
+      },
+      {
+        "id": "index",
+        "label": "索引节点",
+        "kind": "process",
+        "x": 48,
+        "y": 18
+      },
+      {
+        "id": "seg",
+        "label": "倒排段",
+        "kind": "storage",
+        "x": 83,
+        "y": 20
+      },
+      {
+        "id": "query",
+        "label": "搜索协调",
+        "kind": "process",
+        "x": 48,
+        "y": 77
+      },
+      {
+        "id": "shard",
+        "label": "搜索分片",
+        "kind": "data",
+        "x": 83,
+        "y": 77
+      }
+    ],
+    "variants": [
+      {
+        "id": "search",
+        "label": "已刷新索引的搜索",
+        "frames": [
+          {
+            "title": "索引写入",
+            "caption": "商品文本经字段映射和分词，构建词到文档的倒排结构。",
+            "active": [
+              "app",
+              "index",
+              "seg"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "index",
+                "label": "商品文本",
+                "kind": "data"
+              },
+              {
+                "from": "index",
+                "to": "seg",
+                "label": "索引段",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "seg": "词→文档"
+            }
+          },
+          {
+            "title": "刷新可搜",
+            "caption": "刷新使新的索引段供搜索使用，示例假设已有可搜副本。",
+            "active": [
+              "seg",
+              "shard"
+            ],
+            "signals": [
+              {
+                "from": "seg",
+                "to": "shard",
+                "label": "刷新",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "shard": "可搜索"
+            }
+          },
+          {
+            "title": "分片查询",
+            "caption": "协调节点把全文查询发送到对应分片；过滤条件可约束结构化属性。",
+            "active": [
+              "app",
+              "query",
+              "shard"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "query",
+                "label": "搜索词 + 筛选",
+                "kind": "data"
+              },
+              {
+                "from": "query",
+                "to": "shard",
+                "label": "检索",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "shard": "查词/过滤"
+            }
+          },
+          {
+            "title": "归并结果",
+            "caption": "分片返回候选和相关度等，协调侧归并后回复。",
+            "active": [
+              "shard",
+              "query",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "shard",
+                "to": "query",
+                "label": "候选命中",
+                "kind": "data"
+              },
+              {
+                "from": "query",
+                "to": "app",
+                "label": "搜索列表",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "query": "完成"
+            }
+          }
+        ]
+      },
+      {
+        "id": "refresh-lag",
+        "label": "写成功但暂时搜索不到",
+        "frames": [
+          {
+            "title": "写入成功",
+            "caption": "索引写入已被确认，尚未发生新的搜索刷新。",
+            "active": [
+              "app",
+              "index"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "index",
+                "label": "写入新商品",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "index": "已确认",
+              "seg": "待刷新"
+            }
+          },
+          {
+            "title": "立即搜索",
+            "caption": "搜索查询使用当前可搜段，可能暂未包含新商品。",
+            "active": [
+              "app",
+              "query",
+              "shard"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "query",
+                "label": "搜索新商品",
+                "kind": "data"
+              },
+              {
+                "from": "query",
+                "to": "shard",
+                "label": "查旧段",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "shard": "暂不可见",
+              "query": "0 条"
+            }
+          },
+          {
+            "title": "随后刷新",
+            "caption": "刷新后新文档进入可搜视图；刷新与持久化不是同一概念。",
+            "active": [
+              "seg",
+              "shard"
+            ],
+            "signals": [
+              {
+                "from": "seg",
+                "to": "shard",
+                "label": "刷新",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "shard": "新文档可搜"
+            }
+          },
+          {
+            "title": "再查询",
+            "caption": "新查询可以命中；实际等待受刷新策略等影响。",
+            "active": [
+              "query",
+              "shard",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "query",
+                "to": "shard",
+                "label": "再次搜索",
+                "kind": "data"
+              },
+              {
+                "from": "shard",
+                "to": "query",
+                "label": "命中",
+                "kind": "data"
+              },
+              {
+                "from": "query",
+                "to": "app",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "query": "1 条"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "rds",
+      "left": "搜索引擎以倒排索引、全文相关性与聚合见长，索引视图可能滞后。",
+      "right": "关系库擅长结构化事务和精确数据记录。",
+      "decision": "搜索用 ES；权威订单数据用事务库，并明确同步链路。"
+    },
+    "source": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+  },
+  "mq": {
+    "title": "消息队列：发布确认与消费确认",
+    "nodes": [
+      {
+        "id": "pub",
+        "label": "生产者",
+        "kind": "compute",
+        "x": 14,
+        "y": 30
+      },
+      {
+        "id": "broker",
+        "label": "Broker",
+        "kind": "process",
+        "x": 48,
+        "y": 30
+      },
+      {
+        "id": "q",
+        "label": "队列",
+        "kind": "queue",
+        "x": 84,
+        "y": 30
+      },
+      {
+        "id": "con",
+        "label": "消费者",
+        "kind": "compute",
+        "x": 84,
+        "y": 76
+      },
+      {
+        "id": "db",
+        "label": "业务结果",
+        "kind": "data",
+        "x": 48,
+        "y": 76
+      }
+    ],
+    "variants": [
+      {
+        "id": "ack",
+        "label": "正常投递与 ACK（RabbitMQ 示例）",
+        "frames": [
+          {
+            "title": "发布",
+            "caption": "生产者发布订单通知事件，Broker 按路由进入队列。",
+            "active": [
+              "pub",
+              "broker",
+              "q"
+            ],
+            "signals": [
+              {
+                "from": "pub",
+                "to": "broker",
+                "label": "publish",
+                "kind": "data"
+              },
+              {
+                "from": "broker",
+                "to": "q",
+                "label": "入队",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "q": "待投递"
+            }
+          },
+          {
+            "title": "发布确认",
+            "caption": "Broker 的确认表示相应发布已获确认，不表示消费者处理完成。",
+            "active": [
+              "broker",
+              "pub"
+            ],
+            "signals": [
+              {
+                "from": "broker",
+                "to": "pub",
+                "label": "publisher confirm",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "q": "待投递",
+              "pub": "已确认"
+            }
+          },
+          {
+            "title": "消费并执行业务",
+            "caption": "消费者取得消息，按事件 ID 幂等写入业务结果。",
+            "active": [
+              "q",
+              "con",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "q",
+                "to": "con",
+                "label": "delivery",
+                "kind": "data"
+              },
+              {
+                "from": "con",
+                "to": "db",
+                "label": "业务处理",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "q": "未 ACK",
+              "db": "处理成功"
+            }
+          },
+          {
+            "title": "消费确认",
+            "caption": "消费者手动 ACK，消息可从该队列移除。",
+            "active": [
+              "con",
+              "broker",
+              "q"
+            ],
+            "signals": [
+              {
+                "from": "con",
+                "to": "broker",
+                "label": "consumer ACK",
+                "kind": "control"
+              },
+              {
+                "from": "broker",
+                "to": "q",
+                "label": "标记完成",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "q": "已完成"
+            }
+          }
+        ]
+      },
+      {
+        "id": "retry",
+        "label": "处理成功但 ACK 丢失",
+        "frames": [
+          {
+            "title": "初次投递",
+            "caption": "消费者收到消息，并完成幂等业务处理。",
+            "active": [
+              "q",
+              "con",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "q",
+                "to": "con",
+                "label": "delivery",
+                "kind": "data"
+              },
+              {
+                "from": "con",
+                "to": "db",
+                "label": "事件 ID 写入",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "q": "未 ACK",
+              "db": "结果已存在"
+            }
+          },
+          {
+            "title": "确认失败",
+            "caption": "连接断开且 Broker 未收到消费确认；未确认消息可能重投。",
+            "active": [
+              "con",
+              "broker"
+            ],
+            "signals": [
+              {
+                "from": "con",
+                "to": "broker",
+                "label": "ACK 未到",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "q": "待重新投递"
+            }
+          },
+          {
+            "title": "重投消息",
+            "caption": "消费者收到同一业务事件，检测已处理 ID。",
+            "active": [
+              "q",
+              "con",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "q",
+                "to": "con",
+                "label": "redelivery",
+                "kind": "data"
+              },
+              {
+                "from": "con",
+                "to": "db",
+                "label": "检查事件 ID",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "db": "已处理",
+              "con": "跳过副作用"
+            }
+          },
+          {
+            "title": "确认结束",
+            "caption": "确认重复的处理结果而不重复扣款或写入副作用。",
+            "active": [
+              "con",
+              "broker"
+            ],
+            "signals": [
+              {
+                "from": "con",
+                "to": "broker",
+                "label": "ACK",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "q": "已完成"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "redis",
+      "left": "消息队列面向异步投递、确认、积压和重试语义。",
+      "right": "Redis 常用于键值缓存；Streams 等另有消息语义，普通缓存不等同可靠消息队列。",
+      "decision": "需要可靠异步流程时按确认、持久化、重试及业务幂等要求选择。"
+    },
+    "source": "https://www.rabbitmq.com/docs/confirms"
+  },
+  "disk": {
+    "title": "块存储：进程、文件系统和云卷",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用进程",
+        "kind": "compute",
+        "x": 15,
+        "y": 25
+      },
+      {
+        "id": "fs",
+        "label": "文件系统",
+        "kind": "process",
+        "x": 48,
+        "y": 25
+      },
+      {
+        "id": "blk",
+        "label": "块设备驱动",
+        "kind": "process",
+        "x": 48,
+        "y": 76
+      },
+      {
+        "id": "vol",
+        "label": "云硬盘卷",
+        "kind": "storage",
+        "x": 83,
+        "y": 76
+      }
+    ],
+    "variants": [
+      {
+        "id": "write",
+        "label": "写文件的块访问",
+        "frames": [
+          {
+            "title": "写入文件",
+            "caption": "应用发出文件写入请求，不直接决定云卷物理位置。",
+            "active": [
+              "app",
+              "fs"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "fs",
+                "label": "write 文件",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "fs": "组织文件数据"
+            }
+          },
+          {
+            "title": "映射到块",
+            "caption": "文件系统和 OS 缓存管理文件到块的映射，写入可能先进入缓存。",
+            "active": [
+              "fs",
+              "blk"
+            ],
+            "signals": [
+              {
+                "from": "fs",
+                "to": "blk",
+                "label": "块 I/O",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "blk": "块地址"
+            }
+          },
+          {
+            "title": "卷完成 I/O",
+            "caption": "驱动提交块请求到卷，具体同步与持久化保证取决于配置和调用语义。",
+            "active": [
+              "blk",
+              "vol"
+            ],
+            "signals": [
+              {
+                "from": "blk",
+                "to": "vol",
+                "label": "写块",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vol": "完成请求"
+            }
+          },
+          {
+            "title": "返回状态",
+            "caption": "设备完成状态沿接口返回；普通 write 返回不必然表示持久化。",
+            "active": [
+              "vol",
+              "blk",
+              "fs",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "vol",
+                "to": "blk",
+                "label": "完成",
+                "kind": "data"
+              },
+              {
+                "from": "blk",
+                "to": "fs",
+                "label": "I/O 状态",
+                "kind": "data"
+              },
+              {
+                "from": "fs",
+                "to": "app",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vol": "状态返回"
+            }
+          }
+        ]
+      },
+      {
+        "id": "resize",
+        "label": "云卷增大但文件系统仍小",
+        "frames": [
+          {
+            "title": "发现容量差异",
+            "caption": "卷标称 200 GiB，但分区和文件系统仍为 100 GiB。",
+            "active": [
+              "vol",
+              "fs"
+            ],
+            "signals": [
+              {
+                "from": "vol",
+                "to": "fs",
+                "label": "容量对照",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "vol": "200 GiB",
+              "fs": "100 GiB"
+            }
+          },
+          {
+            "title": "检查设备与分区",
+            "caption": "核对设备、分区、挂载点容量；不把扩容当成格式化指令。",
+            "active": [
+              "blk",
+              "fs"
+            ],
+            "signals": [
+              {
+                "from": "blk",
+                "to": "fs",
+                "label": "容量信息",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "blk": "设备 200 GiB",
+              "fs": "仍 100 GiB"
+            }
+          },
+          {
+            "title": "验证后扩展",
+            "caption": "按卷和文件系统类型通过批准的扩展流程更新文件系统。",
+            "active": [
+              "fs",
+              "vol"
+            ],
+            "signals": [
+              {
+                "from": "fs",
+                "to": "vol",
+                "label": "使用新增块",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "vol": "200 GiB",
+              "fs": "示意增至 200 GiB"
+            },
+            "metric": {
+              "name": "文件系统容量",
+              "value": "200",
+              "unit": "GiB",
+              "meaning": "仅示意成功后容量，真实容量扣除元数据"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "file",
+      "left": "块存储提供块地址设备，文件系统由上层管理。",
+      "right": "文件存储直接提供共享文件系统协议与目录接口。",
+      "decision": "数据库块设备与共享目录需求不同；不要假设普通块卷可随意多主机挂载。"
+    },
+    "source": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-volumes.html"
+  },
+  "file": {
+    "title": "共享文件存储：挂载、目录与权限",
+    "nodes": [
+      {
+        "id": "a",
+        "label": "主机 A",
+        "kind": "compute",
+        "x": 15,
+        "y": 22
+      },
+      {
+        "id": "b",
+        "label": "主机 B",
+        "kind": "compute",
+        "x": 15,
+        "y": 75
+      },
+      {
+        "id": "mount",
+        "label": "NFS/SMB 端点",
+        "kind": "network",
+        "x": 48,
+        "y": 50
+      },
+      {
+        "id": "svc",
+        "label": "共享目录",
+        "kind": "storage",
+        "x": 84,
+        "y": 50
+      }
+    ],
+    "variants": [
+      {
+        "id": "shared",
+        "label": "双主机访问同一目录",
+        "frames": [
+          {
+            "title": "建立挂载",
+            "caption": "两台主机使用支持的网络文件协议访问同一共享文件系统。",
+            "active": [
+              "a",
+              "b",
+              "mount"
+            ],
+            "signals": [
+              {
+                "from": "a",
+                "to": "mount",
+                "label": "mount",
+                "kind": "control"
+              },
+              {
+                "from": "b",
+                "to": "mount",
+                "label": "mount",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "a": "已挂载",
+              "b": "已挂载"
+            }
+          },
+          {
+            "title": "写入文件",
+            "caption": "A 经授权写入报表文件；锁、缓存、一致性细节依协议与实现。",
+            "active": [
+              "a",
+              "mount",
+              "svc"
+            ],
+            "signals": [
+              {
+                "from": "a",
+                "to": "mount",
+                "label": "写文件",
+                "kind": "data"
+              },
+              {
+                "from": "mount",
+                "to": "svc",
+                "label": "目录/文件操作",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "svc": "report.txt"
+            }
+          },
+          {
+            "title": "读取共享文件",
+            "caption": "B 通过自身挂载路径读取同一逻辑文件；假设写入已完成且可见。",
+            "active": [
+              "b",
+              "mount",
+              "svc"
+            ],
+            "signals": [
+              {
+                "from": "b",
+                "to": "mount",
+                "label": "读文件",
+                "kind": "data"
+              },
+              {
+                "from": "mount",
+                "to": "svc",
+                "label": "查路径",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "svc": "定位成功"
+            }
+          },
+          {
+            "title": "返回内容",
+            "caption": "文件内容沿网络协议返回 B，而不复制独立整块云盘。",
+            "active": [
+              "svc",
+              "mount",
+              "b"
+            ],
+            "signals": [
+              {
+                "from": "svc",
+                "to": "mount",
+                "label": "文件数据",
+                "kind": "data"
+              },
+              {
+                "from": "mount",
+                "to": "b",
+                "label": "返回",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "b": "读取完成"
+            }
+          }
+        ]
+      },
+      {
+        "id": "blocked",
+        "label": "挂载或路径访问失败",
+        "frames": [
+          {
+            "title": "尝试挂载",
+            "caption": "B 访问文件服务端点，但网络或访问策略有误。",
+            "active": [
+              "b",
+              "mount"
+            ],
+            "signals": [
+              {
+                "from": "b",
+                "to": "mount",
+                "label": "连接",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "b": "连接等待"
+            }
+          },
+          {
+            "title": "排查网络与权限",
+            "caption": "先确认 DNS、可达性、协议版本和身份权限，不开放无关端口。",
+            "active": [
+              "b",
+              "mount"
+            ],
+            "signals": [
+              {
+                "from": "b",
+                "to": "mount",
+                "label": "授权探测",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "mount": "网络/授权待确认"
+            }
+          },
+          {
+            "title": "访问被阻断",
+            "caption": "B 的文件操作失败；此时不能推断共享数据已经丢失。",
+            "active": [
+              "mount",
+              "b"
+            ],
+            "signals": [
+              {
+                "from": "mount",
+                "to": "b",
+                "label": "超时/拒绝",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "a": "无已知异常",
+              "svc": "数据状态另查",
+              "b": "无法访问"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "obs",
+      "left": "文件服务提供目录和共享文件接口，适合多主机路径访问。",
+      "right": "对象服务按键访问，通常不提供标准 POSIX 随机写接口。",
+      "decision": "共享应用模板用文件服务；静态图片等对象分发用对象 API。"
+    },
+    "source": "https://docs.aws.amazon.com/efs/latest/ug/how-it-works.html"
+  },
+  "backup": {
+    "title": "备份：历史副本、日志链与隔离恢复",
+    "nodes": [
+      {
+        "id": "db",
+        "label": "主数据库",
+        "kind": "data",
+        "x": 15,
+        "y": 25
+      },
+      {
+        "id": "rep",
+        "label": "在线副本",
+        "kind": "data",
+        "x": 15,
+        "y": 78
+      },
+      {
+        "id": "bak",
+        "label": "历史备份",
+        "kind": "storage",
+        "x": 48,
+        "y": 22
+      },
+      {
+        "id": "wal",
+        "label": "归档日志",
+        "kind": "storage",
+        "x": 48,
+        "y": 78
+      },
+      {
+        "id": "restore",
+        "label": "隔离恢复库",
+        "kind": "data",
+        "x": 84,
+        "y": 50
+      },
+      {
+        "id": "audit",
+        "label": "操作与验证",
+        "kind": "process",
+        "x": 85,
+        "y": 14
+      }
+    ],
+    "variants": [
+      {
+        "id": "restore",
+        "label": "时间点恢复（PostgreSQL 示例）",
+        "frames": [
+          {
+            "title": "制作基础备份",
+            "caption": "取得一致性的基础备份，并保留可恢复范围所需连续 WAL。",
+            "active": [
+              "db",
+              "bak",
+              "wal"
+            ],
+            "signals": [
+              {
+                "from": "db",
+                "to": "bak",
+                "label": "基础备份",
+                "kind": "data"
+              },
+              {
+                "from": "db",
+                "to": "wal",
+                "label": "归档 WAL",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "bak": "09:00",
+              "wal": "连续至 10:00"
+            }
+          },
+          {
+            "title": "选择恢复点",
+            "caption": "假设目标是 09:45，先核对备份与日志覆盖范围。",
+            "active": [
+              "bak",
+              "wal",
+              "restore"
+            ],
+            "signals": [
+              {
+                "from": "bak",
+                "to": "restore",
+                "label": "核对基础备份",
+                "kind": "check"
+              },
+              {
+                "from": "wal",
+                "to": "restore",
+                "label": "检查日志覆盖",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "restore": "目标 09:45"
+            }
+          },
+          {
+            "title": "隔离恢复",
+            "caption": "恢复基础备份并回放连续日志至目标点，不覆盖正在服务的主库。",
+            "active": [
+              "bak",
+              "wal",
+              "restore"
+            ],
+            "signals": [
+              {
+                "from": "bak",
+                "to": "restore",
+                "label": "恢复基础",
+                "kind": "data"
+              },
+              {
+                "from": "wal",
+                "to": "restore",
+                "label": "回放至目标点",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "restore": "09:45 状态"
+            }
+          },
+          {
+            "title": "业务验证",
+            "caption": "检查记录、权限与应用可读性，记录演练实际耗时后再决定后续切换。",
+            "active": [
+              "restore",
+              "audit"
+            ],
+            "signals": [
+              {
+                "from": "restore",
+                "to": "audit",
+                "label": "校验结果",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "restore": "待业务验收",
+              "db": "未改动"
+            }
+          }
+        ]
+      },
+      {
+        "id": "replica",
+        "label": "误删除传播到副本",
+        "frames": [
+          {
+            "title": "主库误删",
+            "caption": "模拟业务错误造成已提交删除。",
+            "active": [
+              "db",
+              "audit"
+            ],
+            "signals": [
+              {
+                "from": "audit",
+                "to": "db",
+                "label": "虚构误删",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "db": "删除已提交",
+              "bak": "旧历史可用"
+            }
+          },
+          {
+            "title": "副本同步",
+            "caption": "在线复制传播已提交修改；副本可能也删除对应记录。",
+            "active": [
+              "db",
+              "rep"
+            ],
+            "signals": [
+              {
+                "from": "db",
+                "to": "rep",
+                "label": "复制删除日志",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "db": "记录不存在",
+              "rep": "回放删除"
+            }
+          },
+          {
+            "title": "副本无法回到过去",
+            "caption": "在线副本不是历史备份。先核对历史备份、归档日志覆盖与目标恢复点。",
+            "active": [
+              "bak",
+              "wal",
+              "restore"
+            ],
+            "signals": [
+              {
+                "from": "bak",
+                "to": "restore",
+                "label": "检查历史点",
+                "kind": "check"
+              },
+              {
+                "from": "wal",
+                "to": "restore",
+                "label": "检查连续性",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "rep": "已同步误删",
+              "restore": "计划隔离恢复"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "rds",
+      "left": "备份保留可恢复历史，需验证恢复时间与恢复点。",
+      "right": "在线数据库与副本承担实时读写/高可用，变化可能同步。",
+      "decision": "误删恢复优先寻找独立历史副本及连续日志，故障切换不等同备份恢复。"
+    },
+    "source": "https://www.postgresql.org/docs/16/continuous-archiving.html"
+  }
+}

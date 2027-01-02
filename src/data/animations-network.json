@@ -1,0 +1,2736 @@
+{
+  "user": {
+    "title": "浏览器怎样打开订单页",
+    "nodes": [
+      {
+        "id": "browser",
+        "label": "浏览器",
+        "kind": "user",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "cache",
+        "label": "本地缓存",
+        "kind": "storage",
+        "x": 12,
+        "y": 78
+      },
+      {
+        "id": "dns",
+        "label": "DNS 解析器",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "edge",
+        "label": "HTTPS 入口",
+        "kind": "network",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "render",
+        "label": "渲染结果",
+        "kind": "process",
+        "x": 88,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "首次请求",
+        "frames": [
+          {
+            "title": "先查本地",
+            "caption": "浏览器提取域名与路径，先查看缓存是否可用。",
+            "active": [
+              "browser",
+              "cache"
+            ],
+            "signals": [
+              {
+                "from": "browser",
+                "to": "cache",
+                "label": "检查 /order",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "browser": "解析 URL",
+              "cache": "未命中",
+              "render": "等待"
+            }
+          },
+          {
+            "title": "获得入口 IP",
+            "caption": "DNS 返回示意 IP；这是查地址，不传输网页内容。",
+            "active": [
+              "browser",
+              "dns"
+            ],
+            "signals": [
+              {
+                "from": "browser",
+                "to": "dns",
+                "label": "查询域名",
+                "kind": "control"
+              },
+              {
+                "from": "dns",
+                "to": "browser",
+                "label": "203.0.113.10",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "dns": "解析成功",
+              "browser": "地址已知"
+            }
+          },
+          {
+            "title": "请求业务资源",
+            "caption": "示例建立 TCP/TLS 并发送 HTTP GET；也可能复用连接或使用 QUIC。",
+            "active": [
+              "browser",
+              "edge"
+            ],
+            "signals": [
+              {
+                "from": "browser",
+                "to": "edge",
+                "label": "HTTPS GET /order",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "browser": "等待响应",
+              "edge": "处理请求"
+            }
+          },
+          {
+            "title": "收到并展示",
+            "caption": "浏览器读取响应、解析内容和呈现页面。页面可能还有更多资源请求。",
+            "active": [
+              "edge",
+              "browser",
+              "render"
+            ],
+            "signals": [
+              {
+                "from": "edge",
+                "to": "browser",
+                "label": "200 + 内容",
+                "kind": "data"
+              },
+              {
+                "from": "browser",
+                "to": "render",
+                "label": "解析绘制",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "edge": "200",
+              "render": "页面呈现"
+            },
+            "metric": {
+              "name": "HTTP 状态",
+              "value": "200",
+              "unit": "状态码",
+              "meaning": "HTTP 响应状态，不证明业务数据一定正确"
+            }
+          }
+        ]
+      },
+      {
+        "id": "http-error",
+        "label": "收到 503",
+        "frames": [
+          {
+            "title": "解析成功",
+            "caption": "客户端查到域名对应的入口 IP。",
+            "active": [
+              "browser",
+              "dns"
+            ],
+            "signals": [
+              {
+                "from": "dns",
+                "to": "browser",
+                "label": "入口 IP",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "dns": "成功",
+              "browser": "地址已知"
+            }
+          },
+          {
+            "title": "请求抵达入口",
+            "caption": "浏览器建立连接，真实发出了 HTTP 请求。",
+            "active": [
+              "browser",
+              "edge"
+            ],
+            "signals": [
+              {
+                "from": "browser",
+                "to": "edge",
+                "label": "HTTPS GET /order",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "edge": "收到请求",
+              "browser": "连接成功"
+            }
+          },
+          {
+            "title": "显示错误页面",
+            "caption": "入口或后端返回 503，客户端能解析该状态，并非 DNS 失败。需继续核查入口日志和服务健康。",
+            "active": [
+              "edge",
+              "browser",
+              "render"
+            ],
+            "signals": [
+              {
+                "from": "edge",
+                "to": "browser",
+                "label": "503 Service Unavailable",
+                "kind": "data"
+              },
+              {
+                "from": "browser",
+                "to": "render",
+                "label": "显示错误",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "edge": "503",
+              "render": "暂不可用"
+            },
+            "metric": {
+              "name": "HTTP 状态",
+              "value": "503",
+              "unit": "状态码",
+              "meaning": "某 HTTP 节点返回不可用"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "dns",
+      "left": "浏览器负责请求、缓存和呈现网页。",
+      "right": "DNS 查找域名对应地址，不代替浏览器发 HTTP 请求。",
+      "decision": "先区分 DNS、连接与 HTTP 状态，再决定排查层级。"
+    },
+    "source": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works"
+  },
+  "dns": {
+    "title": "DNS 缓存与权威记录",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "客户端",
+        "kind": "user",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "resolver",
+        "label": "递归解析器",
+        "kind": "network",
+        "x": 50,
+        "y": 50
+      },
+      {
+        "id": "auth",
+        "label": "权威 DNS",
+        "kind": "network",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "record",
+        "label": "A 记录",
+        "kind": "config",
+        "x": 88,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "首次解析",
+        "frames": [
+          {
+            "title": "客户端提出查询",
+            "caption": "查 shop.example.com 的 A 记录，递归解析器尚无缓存。",
+            "active": [
+              "client",
+              "resolver"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "resolver",
+                "label": "A 查询",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "resolver": "缓存未命中"
+            }
+          },
+          {
+            "title": "寻找权威答案",
+            "caption": "图省略根和顶级域委派；解析器向权威服务器查询记录。",
+            "active": [
+              "resolver",
+              "auth",
+              "record"
+            ],
+            "signals": [
+              {
+                "from": "resolver",
+                "to": "auth",
+                "label": "查询权威",
+                "kind": "control"
+              },
+              {
+                "from": "auth",
+                "to": "record",
+                "label": "读取记录",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "record": "203.0.113.10 · TTL 60s"
+            }
+          },
+          {
+            "title": "返回并缓存",
+            "caption": "解析器缓存答案并返回 IP，客户端接下来独立建立 HTTPS 连接。",
+            "active": [
+              "auth",
+              "resolver",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "auth",
+                "to": "resolver",
+                "label": "A + TTL",
+                "kind": "control"
+              },
+              {
+                "from": "resolver",
+                "to": "client",
+                "label": "203.0.113.10",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "resolver": "有效缓存 60s",
+              "client": "地址已获得"
+            },
+            "metric": {
+              "name": "TTL",
+              "value": "60",
+              "unit": "s",
+              "meaning": "示例允许缓存时间"
+            }
+          }
+        ]
+      },
+      {
+        "id": "stale-cache",
+        "label": "改记录后仍有旧地址",
+        "frames": [
+          {
+            "title": "旧答案仍有效",
+            "caption": "权威记录更新为 .20，但某递归解析器缓存 .10，剩余 TTL 20 秒。",
+            "active": [
+              "auth",
+              "record",
+              "resolver"
+            ],
+            "signals": [
+              {
+                "from": "auth",
+                "to": "record",
+                "label": "更新 A 记录",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "record": "203.0.113.20",
+              "resolver": "旧 .10 · TTL 20s"
+            }
+          },
+          {
+            "title": "直接答复旧缓存",
+            "caption": "解析器按未过期的缓存回答，本次不查询权威。",
+            "active": [
+              "client",
+              "resolver"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "resolver",
+                "label": "A 查询",
+                "kind": "control"
+              },
+              {
+                "from": "resolver",
+                "to": "client",
+                "label": "203.0.113.10",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "resolver": "命中旧缓存",
+              "client": "得到 .10"
+            }
+          },
+          {
+            "title": "缓存到期后刷新",
+            "caption": "示例 TTL 到期后下一次查询取得新答案；真实客户端也可能有多层缓存。",
+            "active": [
+              "resolver",
+              "auth",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "resolver",
+                "to": "auth",
+                "label": "重新查询",
+                "kind": "control"
+              },
+              {
+                "from": "auth",
+                "to": "resolver",
+                "label": "新 .20",
+                "kind": "control"
+              },
+              {
+                "from": "resolver",
+                "to": "client",
+                "label": "203.0.113.20",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "resolver": "新缓存 .20",
+              "client": "得到新地址"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "cdn",
+      "left": "DNS 查地址，常见记录有 A、AAAA、CNAME。",
+      "right": "CDN 接收实际 HTTP 请求，可在边缘返回缓存对象。",
+      "decision": "DNS 可能将用户调度到 CDN，但二者属于不同职责。"
+    },
+    "source": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-shared.html"
+  },
+  "eip": {
+    "title": "弹性公网地址如何映射",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "公网用户",
+        "kind": "user",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "addr",
+        "label": "公网 EIP",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "binding",
+        "label": "关联关系",
+        "kind": "config",
+        "x": 50,
+        "y": 78
+      },
+      {
+        "id": "a",
+        "label": "网卡 A",
+        "kind": "compute",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "b",
+        "label": "网卡 B",
+        "kind": "compute",
+        "x": 88,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "地址绑定成功",
+        "frames": [
+          {
+            "title": "申请地址",
+            "caption": "云平台分配一个可保留的公网 IPv4，尚未绑定，不是代理。",
+            "active": [
+              "addr",
+              "binding"
+            ],
+            "signals": [
+              {
+                "from": "binding",
+                "to": "addr",
+                "label": "分配地址",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "addr": "203.0.113.10",
+              "binding": "未关联"
+            }
+          },
+          {
+            "title": "关联目标网卡",
+            "caption": "示例平台建立公网地址与网卡 A 私网 IP 的关联；可绑定资源种类依产品。",
+            "active": [
+              "addr",
+              "binding",
+              "a"
+            ],
+            "signals": [
+              {
+                "from": "binding",
+                "to": "a",
+                "label": "关联 A",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "binding": "EIP → A",
+              "a": "10.0.1.5"
+            }
+          },
+          {
+            "title": "入站映射",
+            "caption": "假设公网路由和访问规则均允许，网络按绑定把包送往 A，而不是 EIP 自己处理 HTTP。",
+            "active": [
+              "client",
+              "addr",
+              "a"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "addr",
+                "label": "发往公网 IP",
+                "kind": "data"
+              },
+              {
+                "from": "addr",
+                "to": "a",
+                "label": "地址映射后的包",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "addr": "已绑定",
+              "a": "收到连接"
+            }
+          }
+        ]
+      },
+      {
+        "id": "unbound",
+        "label": "重绑期间短暂不可达",
+        "frames": [
+          {
+            "title": "原连接有效",
+            "caption": "客户端原本访问网卡 A。",
+            "active": [
+              "client",
+              "addr",
+              "a"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "addr",
+                "label": "访问",
+                "kind": "data"
+              },
+              {
+                "from": "addr",
+                "to": "a",
+                "label": "映射 A",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "binding": "EIP → A",
+              "a": "旧会话存在"
+            }
+          },
+          {
+            "title": "解除关联",
+            "caption": "解除映射但保留地址资源，短暂期间没有可送达的目标。",
+            "active": [
+              "addr",
+              "binding",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "binding",
+                "to": "a",
+                "label": "解除关联",
+                "kind": "control"
+              },
+              {
+                "from": "client",
+                "to": "addr",
+                "label": "目标未关联",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "binding": "无关联",
+              "client": "连接超时"
+            }
+          },
+          {
+            "title": "新绑定后建立新连接",
+            "caption": "关联 B 后新的流量满足规则才到达 B；已有连接不保证迁移。",
+            "active": [
+              "binding",
+              "addr",
+              "b",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "binding",
+                "to": "b",
+                "label": "关联 B",
+                "kind": "control"
+              },
+              {
+                "from": "client",
+                "to": "addr",
+                "label": "新连接",
+                "kind": "data"
+              },
+              {
+                "from": "addr",
+                "to": "b",
+                "label": "映射 B",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "binding": "EIP → B",
+              "b": "新连接"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "nat",
+      "left": "EIP 是公网地址及其绑定能力。",
+      "right": "NAT 转换地址/端口，可借助 EIP 提供共享公网出网。",
+      "decision": "绑定公网入口与私网共享出网应按产品分别规划。"
+    },
+    "source": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html"
+  },
+  "elb": {
+    "title": "ELB 的监听器、健康检查和负载分配",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "浏览器",
+        "kind": "user",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "listener",
+        "label": "HTTPS 监听器",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "group",
+        "label": "目标组",
+        "kind": "config",
+        "x": 50,
+        "y": 78
+      },
+      {
+        "id": "worker1",
+        "label": "ECS A",
+        "kind": "compute",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "worker2",
+        "label": "ECS B",
+        "kind": "compute",
+        "x": 88,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "两个后端健康",
+        "frames": [
+          {
+            "title": "注册目标与路径规则",
+            "caption": "示例 AWS ALB 监听 HTTPS 443，/orders 规则指向订单目标组。前端 TLS 可在这里终止。",
+            "active": [
+              "listener",
+              "group"
+            ],
+            "signals": [
+              {
+                "from": "listener",
+                "to": "group",
+                "label": "/orders 规则",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "listener": "443 · HTTPS",
+              "group": "A、B :8080"
+            }
+          },
+          {
+            "title": "独立健康检查",
+            "caption": "ALB 以独立探测判定目标健康，不是客户端请求到来时才检查。",
+            "active": [
+              "group",
+              "worker1",
+              "worker2"
+            ],
+            "signals": [
+              {
+                "from": "group",
+                "to": "worker1",
+                "label": "GET /health",
+                "kind": "check"
+              },
+              {
+                "from": "group",
+                "to": "worker2",
+                "label": "GET /health",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "worker1": "healthy",
+              "worker2": "healthy"
+            },
+            "metric": {
+              "name": "HealthyHostCount",
+              "value": "2",
+              "unit": "个",
+              "meaning": "示例健康目标"
+            }
+          },
+          {
+            "title": "分配一条新请求",
+            "caption": "浏览器请求订单，监听器匹配目标组并按配置算法选择 A。此处展示代理的后端数据连接。",
+            "active": [
+              "client",
+              "listener",
+              "worker1"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "listener",
+                "label": "HTTPS /orders",
+                "kind": "data"
+              },
+              {
+                "from": "listener",
+                "to": "worker1",
+                "label": "HTTP :8080",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "listener": "规则命中",
+              "worker1": "处理请求"
+            }
+          },
+          {
+            "title": "响应再返回",
+            "caption": "A 将结果返回 ALB，ALB 返回用户；后端也可配置 HTTPS，独立 TLS 链路。",
+            "active": [
+              "worker1",
+              "listener",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "worker1",
+                "to": "listener",
+                "label": "200 + JSON",
+                "kind": "data"
+              },
+              {
+                "from": "listener",
+                "to": "client",
+                "label": "HTTPS 响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "worker1": "200",
+              "client": "订单收到"
+            }
+          }
+        ]
+      },
+      {
+        "id": "backend-down",
+        "label": "ECS A 不健康",
+        "frames": [
+          {
+            "title": "探测遇到失败",
+            "caption": "A 的健康接口多次失败，B 仍成功。示例达到配置的失败阈值。",
+            "active": [
+              "group",
+              "worker1",
+              "worker2"
+            ],
+            "signals": [
+              {
+                "from": "group",
+                "to": "worker1",
+                "label": "健康检查超时",
+                "kind": "blocked"
+              },
+              {
+                "from": "group",
+                "to": "worker2",
+                "label": "健康检查",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "worker1": "unhealthy",
+              "worker2": "healthy"
+            },
+            "metric": {
+              "name": "HealthyHostCount",
+              "value": "1",
+              "unit": "个",
+              "meaning": "健康目标少一台"
+            }
+          },
+          {
+            "title": "新请求转向 B",
+            "caption": "ALB 识别当前健康目标；本场景有 B 可选。",
+            "active": [
+              "client",
+              "listener",
+              "worker2"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "listener",
+                "label": "新订单请求",
+                "kind": "data"
+              },
+              {
+                "from": "listener",
+                "to": "worker2",
+                "label": "选择 B",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "worker1": "跳过",
+              "worker2": "接管新请求"
+            }
+          },
+          {
+            "title": "响应成功但容量减少",
+            "caption": "B 返回结果。已有连接不一定无损迁移；若全不健康，部分产品会 fail-open，需查产品行为。",
+            "active": [
+              "worker2",
+              "listener",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "worker2",
+                "to": "listener",
+                "label": "200",
+                "kind": "data"
+              },
+              {
+                "from": "listener",
+                "to": "client",
+                "label": "响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "worker2": "200",
+              "client": "成功"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "nginx",
+      "left": "ELB 常为云厂商托管负载均衡，可提供网络入口、监听器、目标组和健康检查。四/七层支持依产品。",
+      "right": "Nginx 是部署在服务器或容器中的软件，可做反向代理、负载均衡、静态文件、路径处理和 TLS；被动/主动健康检查依版本、配置与产品版。",
+      "decision": "两者都可负载均衡和终止 TLS，不能仅凭功能判断。托管入口可交给 ELB，应用内的路径转发或静态服务可交给 Nginx，也可独立使用；链路选择取决于需求。"
+    },
+    "source": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html"
+  },
+  "vpc": {
+    "title": "VPC 的地址范围、子网与互联",
+    "nodes": [
+      {
+        "id": "vpc",
+        "label": "VPC A /16",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "sub1",
+        "label": "应用子网",
+        "kind": "config",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "sub2",
+        "label": "数据子网",
+        "kind": "config",
+        "x": 88,
+        "y": 50
+      },
+      {
+        "id": "ecs",
+        "label": "应用 ECS",
+        "kind": "compute",
+        "x": 12,
+        "y": 86
+      },
+      {
+        "id": "db",
+        "label": "RDS",
+        "kind": "data",
+        "x": 88,
+        "y": 86
+      },
+      {
+        "id": "peer",
+        "label": "VPC B",
+        "kind": "network",
+        "x": 50,
+        "y": 86
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "同 VPC 部署规划",
+        "frames": [
+          {
+            "title": "规划 CIDR",
+            "caption": "VPC A 规划 10.0.0.0/16 逻辑地址空间。虚线类信号表示配置/成员关系，而非流量转发。",
+            "active": [
+              "vpc",
+              "sub1",
+              "sub2"
+            ],
+            "signals": [
+              {
+                "from": "vpc",
+                "to": "sub1",
+                "label": "10.0.1.0/24",
+                "kind": "control"
+              },
+              {
+                "from": "vpc",
+                "to": "sub2",
+                "label": "10.0.2.0/24",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "vpc": "10.0.0.0/16",
+              "sub1": "应用网段",
+              "sub2": "数据网段"
+            }
+          },
+          {
+            "title": "分配资源地址",
+            "caption": "应用 ECS 与 RDS 位于独立子网。安全组、路由等各自定义访问条件。",
+            "active": [
+              "sub1",
+              "sub2",
+              "ecs",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "sub1",
+                "to": "ecs",
+                "label": "分配 10.0.1.7",
+                "kind": "control"
+              },
+              {
+                "from": "sub2",
+                "to": "db",
+                "label": "分配 10.0.2.5",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "ecs": "10.0.1.7",
+              "db": "10.0.2.5"
+            }
+          },
+          {
+            "title": "内部通信",
+            "caption": "当路由与允许规则齐全时，ECS 私网连接 RDS；VPC 不是必须逐跳通过的一台设备。",
+            "active": [
+              "ecs",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "ecs",
+                "to": "db",
+                "label": "私网 TCP 3306",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "ecs": "连接成功",
+              "db": "收到请求"
+            }
+          }
+        ]
+      },
+      {
+        "id": "isolated",
+        "label": "不同 VPC 默认隔离",
+        "frames": [
+          {
+            "title": "两边独立规划",
+            "caption": "示例 VPC B 使用 10.1.0.0/16，与 A 无重叠但也无互联。",
+            "active": [
+              "vpc",
+              "peer"
+            ],
+            "signals": [],
+            "states": {
+              "vpc": "10.0.0.0/16",
+              "peer": "10.1.0.0/16 · 隔离"
+            }
+          },
+          {
+            "title": "访问另一 VPC 失败",
+            "caption": "A 中应用访问 B 的私网服务，因缺少可达路径而失败。",
+            "active": [
+              "ecs",
+              "peer"
+            ],
+            "signals": [
+              {
+                "from": "ecs",
+                "to": "peer",
+                "label": "10.1.2.9 不可达",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "ecs": "不能到达",
+              "peer": "无互联"
+            }
+          },
+          {
+            "title": "应配置明确的互联",
+            "caption": "概念上建立受支持的 VPC 对等/中转连接，校验双向路由与过滤条件，不自动保证应用端口开放。",
+            "active": [
+              "vpc",
+              "peer"
+            ],
+            "signals": [
+              {
+                "from": "vpc",
+                "to": "peer",
+                "label": "配置互联及双向路由",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "peer": "配置中 · 需校验",
+              "vpc": "非重叠 CIDR"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "subnet",
+      "left": "VPC 是逻辑网络与地址范围。",
+      "right": "子网是在该网络中划分的地址段与部署单位。",
+      "decision": "先规划 VPC，再按照故障域、地址容量和访问策略分配子网。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html"
+  },
+  "subnet": {
+    "title": "子网 IP 分配与出入路径",
+    "nodes": [
+      {
+        "id": "pool",
+        "label": "子网地址池",
+        "kind": "config",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "nic",
+        "label": "实例网卡",
+        "kind": "compute",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "route",
+        "label": "关联路由表",
+        "kind": "config",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "nat",
+        "label": "NAT 出口",
+        "kind": "network",
+        "x": 88,
+        "y": 78
+      },
+      {
+        "id": "target",
+        "label": "公网服务",
+        "kind": "network",
+        "x": 12,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "私网子网出网",
+        "frames": [
+          {
+            "title": "分配私有 IP",
+            "caption": "10.0.1.0/24 地址池分配一个可用 IP，部分地址保留规则依云厂商。",
+            "active": [
+              "pool",
+              "nic"
+            ],
+            "signals": [
+              {
+                "from": "pool",
+                "to": "nic",
+                "label": "分配 10.0.1.7",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "pool": "尚有地址",
+              "nic": "私网 IP"
+            }
+          },
+          {
+            "title": "关联路由规则",
+            "caption": "把子网关联到含默认路由（NAT 出口）的路由表；它不是应用进程。",
+            "active": [
+              "pool",
+              "route",
+              "nat"
+            ],
+            "signals": [
+              {
+                "from": "pool",
+                "to": "route",
+                "label": "关联配置",
+                "kind": "control"
+              },
+              {
+                "from": "route",
+                "to": "nat",
+                "label": "0.0.0.0/0 → NAT",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "route": "默认经 NAT"
+            }
+          },
+          {
+            "title": "实际请求经出网路径",
+            "caption": "网卡发起公网连接，根据路由和访问策略转给 NAT 后到目标。",
+            "active": [
+              "nic",
+              "nat",
+              "target"
+            ],
+            "signals": [
+              {
+                "from": "nic",
+                "to": "nat",
+                "label": "出站连接",
+                "kind": "data"
+              },
+              {
+                "from": "nat",
+                "to": "target",
+                "label": "转换后的连接",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "nic": "出网成功",
+              "nat": "记录转换"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ip-exhausted",
+        "label": "地址不足导致扩容失败",
+        "frames": [
+          {
+            "title": "地址即将用完",
+            "caption": "子网地址池的可用 IP 递减，现有实例仍运行。",
+            "active": [
+              "pool",
+              "nic"
+            ],
+            "signals": [],
+            "states": {
+              "pool": "剩余 1",
+              "nic": "现有网卡"
+            },
+            "metric": {
+              "name": "Available IP",
+              "value": "1",
+              "unit": "个",
+              "meaning": "示意剩余可分配 IP"
+            }
+          },
+          {
+            "title": "最后一个 IP 被分配",
+            "caption": "新网卡分配成功，可用 IP 降为零。",
+            "active": [
+              "pool",
+              "nic"
+            ],
+            "signals": [
+              {
+                "from": "pool",
+                "to": "nic",
+                "label": "分配最后地址",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "pool": "剩余 0",
+              "nic": "已分配"
+            }
+          },
+          {
+            "title": "下一次创建失败",
+            "caption": "地址池再无法分配新私网 IP；应先检查容量与占用，不是扩大安全组端口。",
+            "active": [
+              "pool",
+              "nic"
+            ],
+            "signals": [
+              {
+                "from": "nic",
+                "to": "pool",
+                "label": "新建网卡：无可用地址",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "pool": "耗尽",
+              "nic": "新建失败"
+            },
+            "metric": {
+              "name": "Available IP",
+              "value": "0",
+              "unit": "个",
+              "meaning": "扩容受地址容量限制"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "az",
+      "left": "子网是网络范围中的地址段与配置单位。",
+      "right": "可用区是故障域，子网通常与一个可用区/区域范围相关，依云平台。",
+      "decision": "规划子网容量时同时考虑 AZ 分布、路由目标及实例数量。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+  },
+  "route": {
+    "title": "路由表如何选最长前缀",
+    "nodes": [
+      {
+        "id": "packet",
+        "label": "目标 10.12.8.9",
+        "kind": "process",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "table",
+        "label": "路由表匹配",
+        "kind": "config",
+        "x": 50,
+        "y": 50
+      },
+      {
+        "id": "host",
+        "label": "/32 下一跳 C",
+        "kind": "network",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "specific",
+        "label": "/24 下一跳 B",
+        "kind": "network",
+        "x": 88,
+        "y": 50
+      },
+      {
+        "id": "default",
+        "label": "/0 NAT",
+        "kind": "network",
+        "x": 88,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "更具体 /32 优先",
+        "frames": [
+          {
+            "title": "读取目的 IP",
+            "caption": "路由决策输入是数据包目的地址，路由表是规则，不是真实跳点。",
+            "active": [
+              "packet",
+              "table"
+            ],
+            "signals": [
+              {
+                "from": "packet",
+                "to": "table",
+                "label": "目标地址查询",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "table": "比较前缀",
+              "packet": "10.12.8.9"
+            }
+          },
+          {
+            "title": "三个匹配项",
+            "caption": "目标同时命中 /32、10.12.8.0/24 和默认路由，从最长前缀选 /32。",
+            "active": [
+              "table",
+              "host",
+              "specific",
+              "default"
+            ],
+            "signals": [
+              {
+                "from": "table",
+                "to": "host",
+                "label": "匹配 /32",
+                "kind": "check"
+              },
+              {
+                "from": "table",
+                "to": "specific",
+                "label": "匹配 /24",
+                "kind": "check"
+              },
+              {
+                "from": "table",
+                "to": "default",
+                "label": "匹配 /0",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "host": "最具体",
+              "specific": "也匹配",
+              "default": "也匹配"
+            }
+          },
+          {
+            "title": "转发至下一跳 C",
+            "caption": "数据包按已选路径转发；路由表本身不是传输节点，安全策略仍需满足。",
+            "active": [
+              "packet",
+              "host"
+            ],
+            "signals": [
+              {
+                "from": "packet",
+                "to": "host",
+                "label": "实际转发",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "table": "选 /32",
+              "host": "下一跳 C"
+            }
+          }
+        ]
+      },
+      {
+        "id": "fallback",
+        "label": "删除 /32 后命中 /24",
+        "frames": [
+          {
+            "title": "模拟变更",
+            "caption": "示例仅在教学模型删除主机前缀，未改其他条目。",
+            "active": [
+              "table",
+              "host"
+            ],
+            "signals": [
+              {
+                "from": "table",
+                "to": "host",
+                "label": "删除 /32 配置",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "host": "无条目",
+              "table": "剩 /24、/0"
+            }
+          },
+          {
+            "title": "重新最长前缀匹配",
+            "caption": "目标仍命中 /24 和 /0，故选择 /24。",
+            "active": [
+              "table",
+              "specific",
+              "default"
+            ],
+            "signals": [
+              {
+                "from": "table",
+                "to": "specific",
+                "label": "匹配 /24",
+                "kind": "check"
+              },
+              {
+                "from": "table",
+                "to": "default",
+                "label": "匹配 /0",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "specific": "最具体",
+              "default": "备用匹配"
+            }
+          },
+          {
+            "title": "实际转发改至 B",
+            "caption": "路由变化改变下一跳，不等价于放通目标端口。",
+            "active": [
+              "packet",
+              "specific"
+            ],
+            "signals": [
+              {
+                "from": "packet",
+                "to": "specific",
+                "label": "实际转发",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "table": "选 /24",
+              "specific": "下一跳 B"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "sg",
+      "left": "路由表选择数据包下一跳。",
+      "right": "安全组判断是否允许访问特定端点与连接。",
+      "decision": "判断可达性时先核对正反向路由，再核对访问控制和应用端口。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/route-tables-priority.html"
+  },
+  "sg": {
+    "title": "安全组的状态型会话",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用网卡",
+        "kind": "compute",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "rules",
+        "label": "DB 安全组",
+        "kind": "security",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "db",
+        "label": "数据库 :3306",
+        "kind": "data",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "state",
+        "label": "连接状态",
+        "kind": "process",
+        "x": 50,
+        "y": 78
+      },
+      {
+        "id": "other",
+        "label": "陌生来源",
+        "kind": "user",
+        "x": 12,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "应用组获准访问",
+        "frames": [
+          {
+            "title": "检查来源与端口",
+            "caption": "应用组发起 TCP 3306，示例安全组允许指定来源。",
+            "active": [
+              "app",
+              "rules",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "rules",
+                "label": "入站规则匹配",
+                "kind": "check"
+              },
+              {
+                "from": "rules",
+                "to": "db",
+                "label": "允许 :3306",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "rules": "命中允许",
+              "db": "监听 3306"
+            }
+          },
+          {
+            "title": "建立连接状态",
+            "caption": "端点关联的云网络过滤识别这次获准连接，不代表安全组是应用代理。",
+            "active": [
+              "app",
+              "db",
+              "state"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "db",
+                "label": "TCP 建连",
+                "kind": "data"
+              },
+              {
+                "from": "db",
+                "to": "state",
+                "label": "记录会话状态",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "state": "已建立",
+              "db": "收到连接"
+            }
+          },
+          {
+            "title": "响应流量允许",
+            "caption": "以 AWS 状态型安全组为例，已允许连接的响应可匹配连接状态返回；其他出站新连接另判。",
+            "active": [
+              "db",
+              "state",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "state",
+                "to": "db",
+                "label": "匹配已建会话",
+                "kind": "check"
+              },
+              {
+                "from": "db",
+                "to": "app",
+                "label": "既有连接响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "state": "回程允许",
+              "app": "收到结果"
+            }
+          }
+        ]
+      },
+      {
+        "id": "denied",
+        "label": "陌生来源访问被拒绝",
+        "frames": [
+          {
+            "title": "未授权来源请求数据库",
+            "caption": "其他来源并不属于获准的应用组。",
+            "active": [
+              "other",
+              "rules"
+            ],
+            "signals": [
+              {
+                "from": "other",
+                "to": "rules",
+                "label": "TCP 3306 入站检查",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "rules": "未匹配来源",
+              "other": "尝试连接"
+            }
+          },
+          {
+            "title": "拒绝新会话",
+            "caption": "以 AWS SG 允许规则为例，无匹配不建立连接；通常表现超时。",
+            "active": [
+              "rules",
+              "other"
+            ],
+            "signals": [
+              {
+                "from": "other",
+                "to": "rules",
+                "label": "拒绝进入",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "state": "无连接状态",
+              "db": "未收到请求"
+            }
+          },
+          {
+            "title": "只读核对配置",
+            "caption": "核对目标网卡实际关联组和入站规则，同时区分 NACL 或路由问题；不建议直接全开放。",
+            "active": [
+              "rules",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "rules",
+                "to": "db",
+                "label": "核对关联配置",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "rules": "仅允许应用组",
+              "db": "无需扩大到公网"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "acl",
+      "left": "状态型安全组通常作用于网卡/实例，允许已获准连接的响应（厂商规则有差异）。",
+      "right": "AWS 网络 ACL 作用于子网边界且入/出独立匹配，无状态。",
+      "decision": "按实际云产品组合二者；连接状态与回程端口的排查方式不同。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
+  },
+  "nat": {
+    "title": "SNAT 的地址端口转换",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "私网 ECS",
+        "kind": "compute",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "nat",
+        "label": "公网 NAT",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "internet",
+        "label": "公网服务",
+        "kind": "network",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "mapping",
+        "label": "转换表",
+        "kind": "config",
+        "x": 50,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "私网发起出网",
+        "frames": [
+          {
+            "title": "发起外部连接",
+            "caption": "私网应用 10.0.1.7:51000 访问示意公网服务 :443。",
+            "active": [
+              "app",
+              "nat"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "nat",
+                "label": "10.0.1.7:51000 → :443",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "连接发起",
+              "mapping": "未建映射"
+            }
+          },
+          {
+            "title": "记录转换项",
+            "caption": "教学示例公网源地址为 203.0.113.10:62001；真实产品可能在 IGW 层映射公网 IP。",
+            "active": [
+              "nat",
+              "mapping",
+              "internet"
+            ],
+            "signals": [
+              {
+                "from": "nat",
+                "to": "mapping",
+                "label": "保存连接映射",
+                "kind": "control"
+              },
+              {
+                "from": "nat",
+                "to": "internet",
+                "label": "203.0.113.10:62001 → :443",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "mapping": "私 :51000 ↔ 公 :62001",
+              "internet": "收到请求"
+            }
+          },
+          {
+            "title": "回包找到私网发起者",
+            "caption": "返回流量按对应映射转回原内部地址、端口。",
+            "active": [
+              "internet",
+              "nat",
+              "mapping",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "internet",
+                "to": "nat",
+                "label": "响应 :62001",
+                "kind": "data"
+              },
+              {
+                "from": "nat",
+                "to": "mapping",
+                "label": "匹配原映射",
+                "kind": "check"
+              },
+              {
+                "from": "nat",
+                "to": "app",
+                "label": "恢复目标 :51000",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "mapping": "命中",
+              "app": "收到响应"
+            }
+          }
+        ]
+      },
+      {
+        "id": "no-mapping",
+        "label": "公网主动发起未映射连接",
+        "frames": [
+          {
+            "title": "陌生入站流量",
+            "caption": "外部试图连接 NAT 的某个公网端口，但这不是已有出站会话的响应。",
+            "active": [
+              "internet",
+              "nat"
+            ],
+            "signals": [
+              {
+                "from": "internet",
+                "to": "nat",
+                "label": "新 TCP 连接",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "nat": "新入站",
+              "mapping": "无对应项"
+            }
+          },
+          {
+            "title": "查状态未命中",
+            "caption": "示例 AWS 公网 NAT 不通过此方式为私网提供公网入口。",
+            "active": [
+              "nat",
+              "mapping"
+            ],
+            "signals": [
+              {
+                "from": "nat",
+                "to": "mapping",
+                "label": "查找转换项",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "mapping": "未匹配",
+              "app": "未收到"
+            }
+          },
+          {
+            "title": "不转发给私网",
+            "caption": "未授权的新连接丢弃，不会随机转给某台实例。若需入口按产品选 ELB 或明确支持的映射功能。",
+            "active": [
+              "internet",
+              "nat"
+            ],
+            "signals": [
+              {
+                "from": "internet",
+                "to": "nat",
+                "label": "未建立的入站连接",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "nat": "阻断",
+              "app": "连接未建立"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "eip",
+      "left": "NAT 有转换逻辑和连接映射；常用于私网共享公网出网。",
+      "right": "EIP 是可绑定的公网 IP 地址，不管理应用会话。",
+      "decision": "NAT 可借助公网地址工作，不能把 EIP 与完整 NAT 服务等同。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-scenarios.html"
+  },
+  "cdn": {
+    "title": "边缘缓存键、命中与回源",
+    "nodes": [
+      {
+        "id": "viewer",
+        "label": "访问者",
+        "kind": "user",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "edge",
+        "label": "CDN 边缘",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "origin",
+        "label": "源站",
+        "kind": "compute",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "cache",
+        "label": "缓存对象",
+        "kind": "storage",
+        "x": 50,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "静态文件首次回源",
+        "frames": [
+          {
+            "title": "计算缓存键",
+            "caption": "访问 /logo.png?v=7，示例把版本参数纳入缓存键。",
+            "active": [
+              "viewer",
+              "edge",
+              "cache"
+            ],
+            "signals": [
+              {
+                "from": "viewer",
+                "to": "edge",
+                "label": "GET /logo?v=7",
+                "kind": "data"
+              },
+              {
+                "from": "edge",
+                "to": "cache",
+                "label": "查缓存键",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "cache": "未命中"
+            }
+          },
+          {
+            "title": "回源取对象",
+            "caption": "边缘向目标源站发独立 HTTP/HTTPS 请求；源站返回允许缓存的对象。",
+            "active": [
+              "edge",
+              "origin"
+            ],
+            "signals": [
+              {
+                "from": "edge",
+                "to": "origin",
+                "label": "回源 GET",
+                "kind": "data"
+              },
+              {
+                "from": "origin",
+                "to": "edge",
+                "label": "200 + 内容",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "origin": "200",
+              "edge": "取得对象"
+            }
+          },
+          {
+            "title": "缓存并交付",
+            "caption": "边缘按策略保存对象与有效期，再响应用户。",
+            "active": [
+              "edge",
+              "cache",
+              "viewer"
+            ],
+            "signals": [
+              {
+                "from": "edge",
+                "to": "cache",
+                "label": "写入 v7 · TTL",
+                "kind": "control"
+              },
+              {
+                "from": "edge",
+                "to": "viewer",
+                "label": "200 + 内容",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "cache": "v7 已缓存",
+              "viewer": "图片显示"
+            }
+          }
+        ]
+      },
+      {
+        "id": "cache-hit",
+        "label": "相同键未过期直接命中",
+        "frames": [
+          {
+            "title": "相同请求进入边缘",
+            "caption": "另一个访问者请求相同缓存键，静态资源允许共享。",
+            "active": [
+              "viewer",
+              "edge"
+            ],
+            "signals": [
+              {
+                "from": "viewer",
+                "to": "edge",
+                "label": "GET /logo?v=7",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "cache": "存在有效 v7"
+            }
+          },
+          {
+            "title": "缓存返回内容",
+            "caption": "边缘读取尚有效对象，本次无需请求源站。",
+            "active": [
+              "edge",
+              "cache"
+            ],
+            "signals": [
+              {
+                "from": "edge",
+                "to": "cache",
+                "label": "检查 TTL",
+                "kind": "check"
+              },
+              {
+                "from": "cache",
+                "to": "edge",
+                "label": "命中对象",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "cache": "HIT",
+              "origin": "无回源请求"
+            }
+          },
+          {
+            "title": "直接交付",
+            "caption": "边缘响应客户端。缓存策略须区分身份敏感响应，避免把私密订单共享缓存。",
+            "active": [
+              "edge",
+              "viewer"
+            ],
+            "signals": [
+              {
+                "from": "edge",
+                "to": "viewer",
+                "label": "200 · 缓存内容",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "viewer": "成功",
+              "origin": "本次未访问"
+            },
+            "metric": {
+              "name": "源站请求",
+              "value": "0",
+              "unit": "次",
+              "meaning": "本次缓存命中示例"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "elb",
+      "left": "CDN 可以将缓存内容从边缘交付，减少源站请求。",
+      "right": "ELB 通常按协议与目标健康分发入口请求，不是普遍的内容缓存。",
+      "decision": "边缘未命中可回源 ELB，也可直接回对象存储等源站。"
+    },
+    "source": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html"
+  },
+  "az": {
+    "title": "多可用区部署与故障转移",
+    "nodes": [
+      {
+        "id": "design",
+        "label": "部署规划",
+        "kind": "config",
+        "x": 50,
+        "y": 14
+      },
+      {
+        "id": "azA",
+        "label": "AZ A",
+        "kind": "network",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "azB",
+        "label": "AZ B",
+        "kind": "network",
+        "x": 88,
+        "y": 50
+      },
+      {
+        "id": "a",
+        "label": "ECS A",
+        "kind": "compute",
+        "x": 12,
+        "y": 86
+      },
+      {
+        "id": "b",
+        "label": "ECS B",
+        "kind": "compute",
+        "x": 88,
+        "y": 86
+      },
+      {
+        "id": "elb",
+        "label": "ELB",
+        "kind": "network",
+        "x": 50,
+        "y": 86
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "两个故障域共同服务",
+        "frames": [
+          {
+            "title": "选择两个可用区",
+            "caption": "区域内部选择不同故障域部署。可用区不是必经网络节点，与 VPC 的作用域不同。",
+            "active": [
+              "design",
+              "azA",
+              "azB"
+            ],
+            "signals": [
+              {
+                "from": "design",
+                "to": "azA",
+                "label": "部署位置",
+                "kind": "control"
+              },
+              {
+                "from": "design",
+                "to": "azB",
+                "label": "部署位置",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "azA": "可用",
+              "azB": "可用"
+            }
+          },
+          {
+            "title": "部署实例与检查",
+            "caption": "每区有实例，ELB 登记并检查目标；还需要数据层和依赖的高可用设计。",
+            "active": [
+              "azA",
+              "azB",
+              "a",
+              "b"
+            ],
+            "signals": [
+              {
+                "from": "azA",
+                "to": "a",
+                "label": "AZ 归属",
+                "kind": "control"
+              },
+              {
+                "from": "azB",
+                "to": "b",
+                "label": "AZ 归属",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "a": "healthy",
+              "b": "healthy"
+            }
+          },
+          {
+            "title": "新流量可分散",
+            "caption": "入口可根据配置向两个健康实例转发新请求。",
+            "active": [
+              "elb",
+              "a",
+              "b"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "a",
+                "label": "请求 1",
+                "kind": "data"
+              },
+              {
+                "from": "elb",
+                "to": "b",
+                "label": "请求 2",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "elb": "两区容量",
+              "a": "在线",
+              "b": "在线"
+            },
+            "metric": {
+              "name": "可用后端",
+              "value": "2",
+              "unit": "个",
+              "meaning": "示意跨 AZ 后端数量"
+            }
+          }
+        ]
+      },
+      {
+        "id": "zone-failure",
+        "label": "AZ A 故障",
+        "frames": [
+          {
+            "title": "区 A 受到影响",
+            "caption": "本例 A 区实例不可用，B 区独立可用；实际故障边界并非绝对保证。",
+            "active": [
+              "azA",
+              "a",
+              "azB"
+            ],
+            "signals": [
+              {
+                "from": "azA",
+                "to": "a",
+                "label": "故障影响",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "azA": "异常",
+              "a": "unhealthy",
+              "azB": "健康"
+            }
+          },
+          {
+            "title": "入口摘除不健康目标",
+            "caption": "健康检查发现 A 不可用，B 仍健康；假设入口与数据层也具备所需可用性。",
+            "active": [
+              "elb",
+              "a",
+              "b"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "a",
+                "label": "健康失败",
+                "kind": "blocked"
+              },
+              {
+                "from": "elb",
+                "to": "b",
+                "label": "探测成功",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "elb": "B 可用",
+              "a": "跳过",
+              "b": "健康"
+            }
+          },
+          {
+            "title": "剩余容量处理新请求",
+            "caption": "将新请求分给 B。已有会话可能中断，容量约减少一部分，不保证全量业务正常。",
+            "active": [
+              "elb",
+              "b"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "b",
+                "label": "新请求",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "b": "承接更多请求",
+              "elb": "降级服务"
+            },
+            "metric": {
+              "name": "可用后端",
+              "value": "1",
+              "unit": "个",
+              "meaning": "故障后剩余数量"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "vpc",
+      "left": "AZ 是基础设施故障域，决定资源的位置和故障影响的组织方式。",
+      "right": "VPC 是逻辑网络空间和路由、安全管理范围。",
+      "decision": "以 VPC 规划地址，以 AZ 规划冗余，不能将二者当作相互替代的网络组件。"
+    },
+    "source": "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html"
+  },
+  "igw": {
+    "title": "AWS Internet Gateway 的公网可达条件",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "公网用户",
+        "kind": "user",
+        "x": 12,
+        "y": 22
+      },
+      {
+        "id": "gw",
+        "label": "IGW",
+        "kind": "network",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "vm",
+        "label": "实例网卡",
+        "kind": "compute",
+        "x": 88,
+        "y": 22
+      },
+      {
+        "id": "route",
+        "label": "子网路由",
+        "kind": "config",
+        "x": 50,
+        "y": 78
+      },
+      {
+        "id": "pub",
+        "label": "公网 IPv4",
+        "kind": "config",
+        "x": 88,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "具备公网访问条件",
+        "frames": [
+          {
+            "title": "附加网关及默认路由",
+            "caption": "以 AWS 为例，IGW 附加到 VPC，子网存在指向 IGW 的公网 IPv4 路由。",
+            "active": [
+              "gw",
+              "route"
+            ],
+            "signals": [
+              {
+                "from": "route",
+                "to": "gw",
+                "label": "0.0.0.0/0 → IGW",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "route": "已配置",
+              "gw": "已附加"
+            }
+          },
+          {
+            "title": "实例绑定公网地址",
+            "caption": "公网地址与私网接口存在平台映射；假设安全策略允许目标端口。",
+            "active": [
+              "pub",
+              "vm",
+              "gw"
+            ],
+            "signals": [
+              {
+                "from": "pub",
+                "to": "vm",
+                "label": "公网映射配置",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "pub": "203.0.113.10",
+              "vm": "10.0.1.7"
+            }
+          },
+          {
+            "title": "收发公网数据包",
+            "caption": "IGW 为 IPv4 通信执行相关地址映射及互联网连接。",
+            "active": [
+              "client",
+              "gw",
+              "vm"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "gw",
+                "label": "公网目标",
+                "kind": "data"
+              },
+              {
+                "from": "gw",
+                "to": "vm",
+                "label": "映射至私网网卡",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vm": "收到连接",
+              "client": "公网可达"
+            }
+          }
+        ]
+      },
+      {
+        "id": "no-public-ip",
+        "label": "只有 IGW 路由不足",
+        "frames": [
+          {
+            "title": "默认路由已存在",
+            "caption": "私网实例也关联了含 IGW 默认路由的路由表。",
+            "active": [
+              "route",
+              "gw"
+            ],
+            "signals": [
+              {
+                "from": "route",
+                "to": "gw",
+                "label": "默认路由配置",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "route": "有 IGW",
+              "gw": "已附加"
+            }
+          },
+          {
+            "title": "检查实例地址",
+            "caption": "实例仅有私网 IPv4，未分配 EIP 或公共 IPv4。",
+            "active": [
+              "pub",
+              "vm"
+            ],
+            "signals": [
+              {
+                "from": "vm",
+                "to": "pub",
+                "label": "核查地址映射",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "pub": "无映射",
+              "vm": "仅 10.0.1.7"
+            }
+          },
+          {
+            "title": "无法以此路径直接公网出网",
+            "caption": "路由存在但源 IPv4 不具备所需公网地址转换条件；可考虑配置适用的 NAT 出网等方案。",
+            "active": [
+              "vm",
+              "gw"
+            ],
+            "signals": [
+              {
+                "from": "vm",
+                "to": "gw",
+                "label": "公网连接不成立",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "vm": "不可直连 IPv4 公网",
+              "gw": "不能代替 NAT 出口方案"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "nat",
+      "left": "在 AWS VPC，IGW 提供公网连接和针对关联公网 IPv4 的映射。",
+      "right": "公网 NAT 常供无独立公网 IP 的私网资源共享出网；通常需要合适公网路径。",
+      "decision": "不同厂商可能将 IGW 能力封装在其他服务中；按实际产品和访问方向设计。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
+  },
+  "acl": {
+    "title": "子网 ACL 为何需要回程规则",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "客户端 :51000",
+        "kind": "user",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "in",
+        "label": "入站 ACL",
+        "kind": "security",
+        "x": 50,
+        "y": 22
+      },
+      {
+        "id": "out",
+        "label": "出站 ACL",
+        "kind": "security",
+        "x": 50,
+        "y": 78
+      },
+      {
+        "id": "server",
+        "label": "服务 :443",
+        "kind": "compute",
+        "x": 88,
+        "y": 50
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "双向规则均匹配",
+        "frames": [
+          {
+            "title": "入站按优先级检查",
+            "caption": "以 AWS NACL 为例，入站按规则号从小到大首次匹配；允许目标 TCP 443。",
+            "active": [
+              "client",
+              "in"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "in",
+                "label": "入站目标 :443",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "in": "规则 100 允许"
+            }
+          },
+          {
+            "title": "服务收到请求",
+            "caption": "允许的数据流穿过子网边界；还需安全组及服务监听满足。",
+            "active": [
+              "client",
+              "in",
+              "server"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "in",
+                "label": "入站包",
+                "kind": "data"
+              },
+              {
+                "from": "in",
+                "to": "server",
+                "label": "允许通过",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "server": "收到连接"
+            }
+          },
+          {
+            "title": "回程独立判断",
+            "caption": "ACL 无状态，响应的目的端口是本例客户端临时端口 51000；出站规则也必须允许。",
+            "active": [
+              "server",
+              "out",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "server",
+                "to": "out",
+                "label": "回程目标 :51000",
+                "kind": "check"
+              },
+              {
+                "from": "out",
+                "to": "client",
+                "label": "出站允许",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "out": "匹配允许",
+              "client": "收到响应"
+            }
+          }
+        ]
+      },
+      {
+        "id": "return-blocked",
+        "label": "回程临时端口被拒绝",
+        "frames": [
+          {
+            "title": "入站通过",
+            "caption": "允许目标服务端口 443，入站连接尝试可以抵达服务端。",
+            "active": [
+              "client",
+              "in",
+              "server"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "in",
+                "label": "入站 :443",
+                "kind": "data"
+              },
+              {
+                "from": "in",
+                "to": "server",
+                "label": "允许",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "in": "允许",
+              "server": "收到连接"
+            }
+          },
+          {
+            "title": "出站规则不同",
+            "caption": "服务回包目标是客户端 :51000；但此例出站规则仅允许另一端口范围。",
+            "active": [
+              "server",
+              "out"
+            ],
+            "signals": [
+              {
+                "from": "server",
+                "to": "out",
+                "label": "回程目标 :51000",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "out": "无匹配允许"
+            }
+          },
+          {
+            "title": "回程被丢弃",
+            "caption": "即使入站获准，出站仍被 ACL 拦截，握手或后续连接超时。应核对真实临时端口范围与双向规则。",
+            "active": [
+              "out",
+              "client",
+              "server"
+            ],
+            "signals": [
+              {
+                "from": "server",
+                "to": "out",
+                "label": "拒绝回包",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "out": "拒绝",
+              "client": "等待超时",
+              "server": "无法完成会话"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "sg",
+      "left": "AWS NACL 作用于子网边界、首次匹配、无状态；回程独立判断。",
+      "right": "AWS 安全组为状态型，作用于端点，有已允许连接的响应识别机制。",
+      "decision": "需要区分哪个层级拒绝数据，不能因 ACL 入站允许就断定回程也允许。"
+    },
+    "source": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+  }
+}

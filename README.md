@@ -2,6 +2,7 @@
 
 [在线学习](https://714084214.github.io/cloud-resource-learning-platform/)。React + TypeScript + Vite，无后端，不连接真实云资源。
 
+- 资源原理动画：37 个资源各自拥有内部组件图、状态变化、带方向的业务/控制/检查/中断信号、至少两种情境和易混淆资源对比。固定详情可快速预览，主区域支持逐步、自动播放、暂停、重置与资源切换。示例不是实际云端运行或真实测量。
 - 综合业务实战：在一个虚构企业电商场景中组织全部 37 类资源，在 11 个情境中按条件播放业务请求、异步任务、运维监控等流转；点击节点和指标查看含义、单位、示例基线、异常症状及只读排查、恢复思路。9 种故障模拟会改变实际演示路径或中断，并显示虚构故障窗口指标对照；恢复按钮仅重置教学状态。控制面、数据面、遥测和存储关系分别标注，不假定每次请求经过全部资源。
 - 首屏 3D 云架构：直接打开为可旋转、拖动和缩放的 CSS 3D 空间模型（非 WebGL），可随时切换 2D 俯视；点击场景资源联动右侧手册。完整 37 项资源仍通过课程目录和资源总览查看。
 - 学习路径：五个主题、37 个资源；点开看解释、比较、关联和指标。已掌握的资源保存在当前浏览器中。
@@ -21,7 +22,7 @@
 教学交互参考 [IES WWC 的学习实践指南](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)（图文结合、交替示例与练习、主动回忆）与 [VisuAlgo](https://visualgo.net/en)（可控可重放的可视化示例）；本项目的案例、界面和数据模型独立实现。
 
 ## 本地运行
-使用 Node 22：`npm ci`、`npm run dev`。构建：`npm run build`（自动校验资源原理和企业情境数据）。单独检查：`npm run check:principles`、`npm run check:enterprise`。访问终端输出的地址（部署基路径为 /cloud-resource-learning-platform/）。
+使用 Node 22：`npm ci`、`npm run dev`。构建：`npm run build`（自动校验资源原理、企业情境及动画数据）。单独检查：`npm run check:principles`、`npm run check:enterprise`、`npm run check:animations`。访问终端输出的地址（部署基路径为 /cloud-resource-learning-platform/）。
 
 ## 验证
 GitHub Actions 在构建预览和部署后的正式 Pages 用 Chrome 测试 1440px、720px 和 390px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。CI 安装 Ubuntu Noto CJK 以校验实际中文渲染，页面使用本机中文字体回退，不依赖外部字体 CDN。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。
