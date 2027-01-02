@@ -32,3 +32,11 @@
 .detail-topline{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}.detail-expand{display:none}
 @media(max-width:760px){.detail-topline{position:sticky;top:-13px;z-index:3;background:white;padding:5px 0}.detail-expand{display:block;flex:none;font-size:11px;line-height:1.4;color:#215b48;padding:5px 6px;border:1px solid #c5d9d1;border-radius:5px;background:#eff7f1}.shell.detail-expanded main{grid-template-columns:minmax(0,1fr) minmax(240px,48%)}}
 @media(max-width:560px){.detail-topline{top:-10px}.shell.detail-expanded main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,72%)}}
+
+/* The first screen is a dedicated model viewport, not a directory of demos. */
+.architecture-workspace{padding:12px clamp(10px,1.5vw,22px) 24px;background:linear-gradient(150deg,#e4edf2,#f2f6f7 62%,#e8f2ed)}
+.architecture-workspace>.crumb{display:none}.architecture-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.architecture-top h1{font-size:clamp(20px,2vw,30px);margin:1px 0;color:#183d51}.architecture-top .eyebrow{color:#476f87}
+.architecture-actions{display:flex;flex-wrap:wrap;gap:5px}.architecture-actions button{background:#fff;border:1px solid #b7ced6;color:#245369;border-radius:7px;font-size:12px;font-weight:650;padding:6px 9px}.architecture-actions button:hover{background:#dbeaf2}
+.architecture-note{font-size:12px!important;color:#52737f!important}.architecture-landing{min-width:0}
+@media(max-width:760px){.architecture-workspace{padding:9px}.architecture-top{gap:5px;margin-bottom:5px}.architecture-top h1{font-size:19px}.architecture-top .eyebrow{display:none}.architecture-actions button{padding:4px 6px;font-size:11px}}

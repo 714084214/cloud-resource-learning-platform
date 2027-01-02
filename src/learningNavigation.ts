@@ -1,5 +1,9 @@
 export const labGuides=[
-{id:'cloud-3d',mode:'tech',title:'云架构立体拆解',tag:'VPC / AZ / 子网与数据流',resources:['vpc','az','subnet','elb','ecs1','ecs2','rds','redis','user','eip','sg','route','nat']},
+{id:'cidr',mode:'tech',title:'IP 网段与 CIDR',tag:'掩码 / 子网 / 路由匹配',resources:['vpc','subnet','route','sg','acl','nat','eip']},
+{id:'replication',mode:'tech',title:'数据库复制与切换',tag:'复制延迟 / WAL / 主备',resources:['rds','backup','disk']},
+{id:'scheduling',mode:'tech',title:'CPU 调度与等待',tag:'FCFS / RR / 时间片',resources:['ecs1','ecs2','container','app','k8s']},
+{id:'load-balancing',mode:'tech',title:'负载均衡分配策略',tag:'轮询 / 最少连接 / 健康检查',resources:['elb','nginx','ecs1','ecs2','app']},
+{id:'cloud-3d',mode:'tech',title:'云架构立体拆解',tag:'VPC / AZ / 子网与数据流',resources:['elb','vpc','az','subnet','ecs1','ecs2','rds','redis','user','eip','sg','route','nat']},
 {id:'transaction',mode:'tech',title:'事务隔离与行锁',tag:'PostgreSQL RC / RR / MVCC',resources:['rds','app','backup','disk']},
 {id:'memory',mode:'tech',title:'虚拟内存与缺页',tag:'页表 / 页框 / 访问权限',resources:['ecs1','ecs2','app','container','k8s','redis']},
 {id:'practice',mode:'tech',title:'练习与关键词',tag:'自测 / 复盘 / 词典',resources:[]},
