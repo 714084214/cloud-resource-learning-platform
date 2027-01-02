@@ -1,0 +1,826 @@
+{
+  "waf": {
+    "analogy": "网站入口的内容检查员，而非普通门卫。",
+    "mechanism": [
+      {
+        "title": "接入保护对象",
+        "explanation": "将规则关联到支持的 CDN、代理或负载均衡入口；实际部署位置影响请求是否经过它。"
+      },
+      {
+        "title": "解析可见请求",
+        "explanation": "在有能力读取 HTTP 请求的接入点检查路径、方法、头部与受支持的正文等；HTTPS 需要在相应位置可见明文。"
+      },
+      {
+        "title": "执行策略",
+        "explanation": "根据规则顺序、条件及动作选择放行、拦截、计数等，具体产品支持不同。"
+      },
+      {
+        "title": "反馈与调优",
+        "explanation": "分析命中规则与误拦截证据，先观察后调整。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "HTTP 规则",
+        "explanation": "依据应用层请求特征匹配，不等同于 IP/端口策略。"
+      },
+      {
+        "term": "计数模式",
+        "explanation": "记录符合规则的请求，不因该动作本身拦截。"
+      },
+      {
+        "term": "误拦截",
+        "explanation": "正常业务请求被规则误判。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "关联入口",
+        "explanation": "核对受保护资源和源站是否存在未覆盖入口。"
+      },
+      {
+        "name": "规则动作/优先级",
+        "explanation": "明确哪些规则先匹配，默认动作是什么。"
+      },
+      {
+        "name": "日志配置",
+        "explanation": "记录必要的规则命中信息并保护敏感内容。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "正常请求返回 403",
+        "check": "检查入口日志中的命中规则与动作，再核对请求是否符合业务协议。"
+      },
+      {
+        "symptom": "CDN 命中无源站 WAF 记录",
+        "check": "检查 WAF 是部署在边缘还是源站，命中缓存时未必回源。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "匹配或拦截请求数",
+        "unit": "次/统计周期",
+        "meaning": "观察规则动作及变化，不能直接等同攻击总量。"
+      },
+      {
+        "name": "放行请求数",
+        "unit": "次/统计周期",
+        "meaning": "与同维度的请求总量、拦截变化比较。"
+      }
+    ],
+    "misconception": "WAF 不等于安全组或所有网络防火墙，也不能代替应用认证与安全开发。",
+    "quiz": {
+      "question": "源站独立部署 WAF，CDN 已命中有效缓存。哪种情况合理？",
+      "choices": [
+        "源站 WAF 不收到此次请求",
+        "一定经过源站 WAF 再返回",
+        "WAF 负责将缓存同步到数据库"
+      ],
+      "answer": 0,
+      "explanation": "CDN 命中可在边缘返回；若防护与 CDN 集成，检查位置可能不同。"
+    },
+    "sources": [
+      {
+        "title": "AWS WAF 原理示例",
+        "url": "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html"
+      }
+    ]
+  },
+  "iam": {
+    "analogy": "企业的身份登记和权限门禁系统。",
+    "mechanism": [
+      {
+        "title": "确认身份",
+        "explanation": "使用账户、角色或联合身份建立请求者身份；服务身份可使用短期凭据。"
+      },
+      {
+        "title": "组织权限",
+        "explanation": "声明主体、动作、资源、条件及允许/拒绝策略。"
+      },
+      {
+        "title": "判断请求",
+        "explanation": "服务按适用策略评估权限，通常默认无权限；具体合并规则随实现不同。"
+      },
+      {
+        "title": "记录与复查",
+        "explanation": "通过审计记录追踪实际主体及操作，定期检查和收回多余权限。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "认证",
+        "explanation": "确认请求者是谁。"
+      },
+      {
+        "term": "授权",
+        "explanation": "判断该身份能否执行指定操作。"
+      },
+      {
+        "term": "最小权限",
+        "explanation": "只授予完成任务所需权限及范围。"
+      },
+      {
+        "term": "角色",
+        "explanation": "用于承载可被合适主体使用的权限。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "角色信任关系",
+        "explanation": "允许哪些身份承担角色。"
+      },
+      {
+        "name": "访问策略",
+        "explanation": "限定动作、资源与满足条件。"
+      },
+      {
+        "name": "凭据有效期",
+        "explanation": "优先采用有限期限及可轮换凭据。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "认证成功但读资源被拒绝",
+        "check": "核对实际角色、请求动作、资源和适用策略，区分身份错误和授权不足。"
+      },
+      {
+        "symptom": "短期令牌到期",
+        "check": "检查凭据刷新机制、有效期和本地时钟。"
+      }
+    ],
+    "metrics": [],
+    "misconception": "能够登录不表示能访问所有资源；IAM 管的是授权，不能代替网络安全策略。",
+    "quiz": {
+      "question": "服务身份有效，但读取某个存储桶返回权限不足。先查？",
+      "choices": [
+        "提高 ECS CPU",
+        "实际身份、动作、资源及 IAM 策略",
+        "更换 DNS"
+      ],
+      "answer": 1,
+      "explanation": "请求者已认证，仍要单独判断授权；从最小权限角度检查适用策略。"
+    },
+    "sources": [
+      {
+        "title": "AWS IAM 简介和权限模型",
+        "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html"
+      }
+    ]
+  },
+  "kms": {
+    "analogy": "受控保险柜，管理锁和授权用锁的方式。",
+    "mechanism": [
+      {
+        "title": "建立密钥",
+        "explanation": "创建或选择受管理密钥，配置允许使用它的身份和用途。"
+      },
+      {
+        "title": "保护数据",
+        "explanation": "应用可调用密钥服务处理小量数据；大量数据常使用数据密钥进行本地或服务端加密，再用 KMS 密钥保护数据密钥。"
+      },
+      {
+        "title": "授权解密",
+        "explanation": "读取被加密的数据时，对受保护数据密钥的解封装需符合权限及相关上下文。"
+      },
+      {
+        "title": "生命周期管理",
+        "explanation": "审计使用、按支持方式轮换，谨慎停用和删除，确保历史数据仍可恢复。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "KMS 密钥",
+        "explanation": "受服务管理、可用于保护数据密钥等操作的密钥资源。"
+      },
+      {
+        "term": "数据密钥",
+        "explanation": "真正用于加解密业务数据的密钥。"
+      },
+      {
+        "term": "信封加密",
+        "explanation": "用一个密钥保护另一把数据密钥。"
+      },
+      {
+        "term": "轮换",
+        "explanation": "更换密钥材料或迁移使用方式，具体历史版本处理依产品。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "密钥用途与策略",
+        "explanation": "限定可执行的加解密操作、主体与约束。"
+      },
+      {
+        "name": "生命周期",
+        "explanation": "结合版本保留、轮换策略及恢复要求。"
+      },
+      {
+        "name": "审计",
+        "explanation": "记录敏感密钥操作，避免日志泄露明文及密钥。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "对象仍存在却无法解密",
+        "check": "查实际密钥标识、密钥状态、授权和适用加密上下文，不贸然删除或轮换。"
+      },
+      {
+        "symptom": "加密相关请求超时",
+        "check": "查看密钥 API 错误、延迟和限额，再确认调用方行为。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "密钥 API 请求/错误",
+        "unit": "次/统计周期",
+        "meaning": "观察操作量与失败趋势，按操作类型区分。"
+      },
+      {
+        "name": "请求限额使用情况",
+        "unit": "次/秒或百分比",
+        "meaning": "依具体服务与限额口径核对，不认为所有产品都暴露同名指标。"
+      }
+    ],
+    "misconception": "KMS 并不替代对象存储，也不是所有大文件都必须直接发送给 KMS 加密。",
+    "quiz": {
+      "question": "大量图片使用信封加密时，通常怎样安排？",
+      "choices": [
+        "把 KMS 主密钥写在每个文件旁",
+        "将整个图片发给 IAM 加密",
+        "用数据密钥加密文件，再用 KMS 密钥保护数据密钥"
+      ],
+      "answer": 2,
+      "explanation": "信封加密可分离数据加密与密钥保护，同时保留权限检查；不应在业务系统泄露主密钥或明文数据密钥。"
+    },
+    "sources": [
+      {
+        "title": "AWS KMS 概念",
+        "url": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+      }
+    ]
+  },
+  "firewall": {
+    "analogy": "网络道路的检查站，根据通行规则处理连接。",
+    "mechanism": [
+      {
+        "title": "确定流量经过的边界",
+        "explanation": "先依路由及部署确定哪个流量确实经过防火墙。"
+      },
+      {
+        "title": "识别协议与连接",
+        "explanation": "识别地址、端口等条件；有状态防火墙可跟踪连接，部分产品也提供更深层检查。"
+      },
+      {
+        "title": "匹配策略",
+        "explanation": "按规则及产品的评估模型决定允许、拒绝或记录。"
+      },
+      {
+        "title": "观测并调整",
+        "explanation": "结合流量日志、命中规则、连接情况和后端服务状态排查。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "五元组",
+        "explanation": "源 IP、目的 IP、源端口、目的端口、传输协议，可描述网络流。"
+      },
+      {
+        "term": "状态检查",
+        "explanation": "根据之前的网络连接状态辅助判断后续报文。"
+      },
+      {
+        "term": "网络边界",
+        "explanation": "规定哪些网络之间需经过集中策略检查。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "路由关联",
+        "explanation": "让预期流量真正经过检查边界，核对返回路径。"
+      },
+      {
+        "name": "允许/拒绝策略",
+        "explanation": "按用途最小化开放网络、协议及端口。"
+      },
+      {
+        "name": "日志",
+        "explanation": "启用必要流量或告警记录并明确保存范围。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "端口连接超时",
+        "check": "核对源目标、路由、端口策略和拒绝日志，也检查服务监听。"
+      },
+      {
+        "symptom": "请求去程通过但回程失败",
+        "check": "确认返回路径和状态跟踪，核对所用网络组件的实现。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "允许/拒绝流量或连接数",
+        "unit": "包/次（按周期）",
+        "meaning": "确认指标实际统计的是报文、连接还是事件，再比较。"
+      },
+      {
+        "name": "吞吐量",
+        "unit": "bit/s 或 byte/s",
+        "meaning": "与设备规格、方向及同时间业务流量对比。"
+      }
+    ],
+    "misconception": "网络防火墙不必然理解网页业务语义；安全组常作用于网卡或实例，WAF 侧重 HTTP 检查，具体能力会重叠。",
+    "quiz": {
+      "question": "应用连不上私网数据库的 TCP 端口。哪个证据更直接？",
+      "choices": [
+        "检查 WAF 的静态图片缓存命中",
+        "检查 DNS TTL 变化即可",
+        "路由、网络策略拒绝日志及数据库监听状态"
+      ],
+      "answer": 2,
+      "explanation": "先确定访问路径和传输层连接条件。WAF 主要用于 Web 应用，不适合作为所有 TCP 故障的唯一依据。"
+    },
+    "sources": [
+      {
+        "title": "AWS Network Firewall 原理示例",
+        "url": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+      }
+    ]
+  },
+  "cloudmon": {
+    "analogy": "给云资源长期记录体征的检查室。",
+    "mechanism": [
+      {
+        "title": "接收监控数据",
+        "explanation": "云服务按支持范围自动产生指标；主机或应用细节可能需要代理或自定义上报。"
+      },
+      {
+        "title": "用维度区分资源",
+        "explanation": "按指标名称、资源标识和维度区分时间序列。"
+      },
+      {
+        "title": "按周期聚合",
+        "explanation": "根据采样频率及统计口径查询平均、最大或百分位等结果。"
+      },
+      {
+        "title": "设置告警与定位",
+        "explanation": "根据正常基线和业务目标设阈值，结合持续时间、错误率、日志定位。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "指标",
+        "explanation": "带时间的数值记录，例如 CPU 使用率。"
+      },
+      {
+        "term": "维度",
+        "explanation": "关联实例、区域或其他标识的字段。"
+      },
+      {
+        "term": "聚合周期",
+        "explanation": "将一段时间的样本汇总的窗口。"
+      },
+      {
+        "term": "基线",
+        "explanation": "正常业务场景下的典型范围及波动。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "监控对象与维度",
+        "explanation": "明确指标对应哪台实例或哪个组件。"
+      },
+      {
+        "name": "采样/聚合周期",
+        "explanation": "选择能反映所需变化的时间粒度。"
+      },
+      {
+        "name": "告警阈值",
+        "explanation": "基于基线及业务目标设定，并考虑持续时间。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "主机 CPU 曲线突然空白",
+        "check": "核对维度、时间范围、采集状态，不把无数据视作 0%。"
+      },
+      {
+        "symptom": "CPU 平均值平稳但延迟高",
+        "check": "查短期峰值、其他资源压力、请求量及 p95 等指标。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "CPU 使用率",
+        "unit": "%",
+        "meaning": "说明一段时间计算资源使用情况，口径及对象需核对。"
+      },
+      {
+        "name": "网络流量速率",
+        "unit": "byte/s 或 bit/s",
+        "meaning": "按方向、周期和单位判断网络压力。"
+      },
+      {
+        "name": "资源可用性",
+        "unit": "按服务定义，多为状态或 %",
+        "meaning": "看平台自身探测范围，非完整业务可用性证明。"
+      }
+    ],
+    "misconception": "云监控指标不自动涵盖所有应用代码状态；没有数据不是正常。",
+    "quiz": {
+      "question": "单个采样点 CPU 超过 80%，但延迟正常，怎样做？",
+      "choices": [
+        "立刻判故障并重启",
+        "对照基线、持续时间、延迟和请求量判断",
+        "认为 CPU 百分比等于流量百分比"
+      ],
+      "answer": 1,
+      "explanation": "孤立阈值并非根因，先结合持续趋势和服务目标，避免误告警。"
+    },
+    "sources": [
+      {
+        "title": "CloudWatch 指标与维度示例",
+        "url": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html"
+      }
+    ]
+  },
+  "prom": {
+    "analogy": "按时巡视仪表并记录所有读数的记账员。",
+    "mechanism": [
+      {
+        "title": "暴露指标",
+        "explanation": "应用或 Exporter 提供支持的指标端点，例如 /metrics。"
+      },
+      {
+        "title": "发现抓取目标",
+        "explanation": "用静态配置或服务发现获得地址与标签。"
+      },
+      {
+        "title": "周期抓取与存储",
+        "explanation": "Prometheus 拉取样本，连同时间戳和完整标签集保存时间序列。"
+      },
+      {
+        "title": "查询与规则",
+        "explanation": "PromQL 查询或规则计算可供图表、告警使用；告警通知另有协作组件。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "Exporter",
+        "explanation": "将系统状态转换成可被抓取的指标。"
+      },
+      {
+        "term": "标签 Label",
+        "explanation": "用于区分时间序列的键值属性，高基数会增加成本。"
+      },
+      {
+        "term": "PromQL",
+        "explanation": "对时间序列进行查询和聚合的语言。"
+      },
+      {
+        "term": "up",
+        "explanation": "Prometheus 为抓取目标生成的成功/失败状态指标。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "scrape_interval",
+        "explanation": "抓取周期，越短通常采样开销越高。"
+      },
+      {
+        "name": "目标发现及 relabel",
+        "explanation": "确定目标与最终标签，不把无界 ID 当标签。"
+      },
+      {
+        "name": "留存设置",
+        "explanation": "按容量和查询需求设置本地留存。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "某个目标 up=0",
+        "check": "检查抓取目标、网络、端点、认证及错误描述；不等于整套应用完全不可用。"
+      },
+      {
+        "symptom": "指标查询为空",
+        "check": "查时间范围、目标发现、指标名称、标签及是否有样本；不要直接补零。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "up",
+        "unit": "0 或 1",
+        "meaning": "一次抓取失败或成功，不是端到端业务健康。"
+      },
+      {
+        "name": "scrape_duration_seconds",
+        "unit": "秒",
+        "meaning": "抓取目标耗时，观察与超时配置关系。"
+      },
+      {
+        "name": "scrape_samples_scraped",
+        "unit": "样本/抓取",
+        "meaning": "目标每次暴露的样本规模。"
+      }
+    ],
+    "misconception": "Prometheus 不是 Grafana；抓取成功也不代表业务请求完全正常。",
+    "quiz": {
+      "question": "Prometheus 显示某实例 up=1，但接口报错增多。说明？",
+      "choices": [
+        "监控端点抓取成功，仍需查看业务错误与延迟",
+        "业务一定健康",
+        "Grafana 自动修复了服务"
+      ],
+      "answer": 0,
+      "explanation": "up 只衡量指标抓取；业务健康需独立指标或端到端探测。"
+    },
+    "sources": [
+      {
+        "title": "Prometheus 配置文档",
+        "url": "https://prometheus.io/docs/prometheus/latest/configuration/configuration/"
+      }
+    ]
+  },
+  "grafana": {
+    "analogy": "把不同账本中的数字变成图表的仪表板。",
+    "mechanism": [
+      {
+        "title": "配置数据源",
+        "explanation": "选择 Prometheus、VictoriaMetrics 或日志系统，并配置访问权限。"
+      },
+      {
+        "title": "发起查询",
+        "explanation": "按面板时间范围、变量与数据源查询语言向存储端发起查询。"
+      },
+      {
+        "title": "变换与渲染",
+        "explanation": "将响应转换成曲线、表格、状态等；单位和聚合影响读法。"
+      },
+      {
+        "title": "共享和排障",
+        "explanation": "配置合适访问权限，使用相同时间和资源条件联动日志或指标。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "数据源",
+        "explanation": "提供查询接口的后端。"
+      },
+      {
+        "term": "Dashboard",
+        "explanation": "包含多个图表面板的页面。"
+      },
+      {
+        "term": "Panel",
+        "explanation": "单个视图，包含查询及显示配置。"
+      },
+      {
+        "term": "查询变量",
+        "explanation": "让用户切换资源、环境等筛选条件。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "数据源连接与权限",
+        "explanation": "后端地址、认证及访问范围。"
+      },
+      {
+        "name": "时间范围和变量",
+        "explanation": "对应故障窗口与目标实例。"
+      },
+      {
+        "name": "单位与聚合",
+        "explanation": "避免将秒标成毫秒、累计计数当即时速率。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "曲线为空",
+        "check": "检查查询数据源、时间范围、变量和权限，确认后端是否有真实样本。"
+      },
+      {
+        "symptom": "曲线突然放大千倍",
+        "check": "核对返回数值单位、显示单位及查询运算。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "查询延迟",
+        "unit": "秒或 ms",
+        "meaning": "反映查询路径表现，监控方式及名称依部署。"
+      },
+      {
+        "name": "查询错误数",
+        "unit": "次/周期",
+        "meaning": "区分数据源失败和展示层故障。"
+      }
+    ],
+    "misconception": "Grafana 主要负责查询和展示，不意味着它承担所有原始指标抓取与长期存储。",
+    "quiz": {
+      "question": "两个图表同写 p95，一个单位秒，另一个毫秒。先如何比较？",
+      "choices": [
+        "直接比较原始数字大小",
+        "统一单位、时间窗口和查询口径",
+        "删除较高数值的图表"
+      ],
+      "answer": 1,
+      "explanation": "先对齐指标语义，才可归因性能变化。"
+    },
+    "sources": [
+      {
+        "title": "Grafana 基础概念",
+        "url": "https://grafana.com/docs/grafana/latest/fundamentals/"
+      }
+    ]
+  },
+  "logs": {
+    "analogy": "将事件记录集中保存、搜索的工作日志库。",
+    "mechanism": [
+      {
+        "title": "产生事件",
+        "explanation": "应用或系统输出发生时间、级别、请求标识及必要上下文。"
+      },
+      {
+        "title": "采集与传输",
+        "explanation": "采集器读取日志并发送至日志后端，可能进行解析、过滤和缓存。"
+      },
+      {
+        "title": "组织和留存",
+        "explanation": "后端按自己的索引和压缩设计存储，按业务要求配置保存周期。"
+      },
+      {
+        "title": "检索和关联",
+        "explanation": "以时间、请求 ID 或 trace ID 查询相关日志，与监控指标共同排障。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "结构化日志",
+        "explanation": "用字段表达事件而非仅一段自由文本。"
+      },
+      {
+        "term": "Trace ID",
+        "explanation": "用于跨组件关联同一次调用链的标识。"
+      },
+      {
+        "term": "留存周期",
+        "explanation": "日志按策略保留的时间。"
+      },
+      {
+        "term": "标签基数",
+        "explanation": "不同标签组合数，过高可能带来索引压力。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "日志字段及采样",
+        "explanation": "保留定位所需字段，不采集明文凭据。"
+      },
+      {
+        "name": "采集器与重试",
+        "explanation": "配置来源、缓存及送达行为。"
+      },
+      {
+        "name": "留存与访问权限",
+        "explanation": "按业务要求保留并限制访问。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "新订单日志未出现",
+        "check": "核对应用输出、采集器、后端接收、时间与过滤条件。"
+      },
+      {
+        "symptom": "错误日志快速增长",
+        "check": "按实例和错误类型定位，再与请求量、延迟对照。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "日志接收量",
+        "unit": "条/秒或 byte/s",
+        "meaning": "反映采集负载，依后端统计实际口径。"
+      },
+      {
+        "name": "日志处理失败/丢弃数",
+        "unit": "条/周期",
+        "meaning": "定位采集或解析异常，不代表所有业务错误。"
+      }
+    ],
+    "misconception": "日志是事件记录，和持续采样的数值指标不同；不存在某条日志不必然意味着事件没发生。",
+    "quiz": {
+      "question": "请求链路异常且已知 trace ID，怎样寻找各服务相关证据？",
+      "choices": [
+        "只查同一台机器 CPU",
+        "用业务用户姓名作全部指标标签",
+        "限定故障时间范围并按 trace ID 检索各服务日志"
+      ],
+      "answer": 2,
+      "explanation": "标识与时间范围可把跨服务日志串联，随后与延迟及错误指标交叉验证。"
+    },
+    "sources": [
+      {
+        "title": "Grafana Loki 日志系统简介",
+        "url": "https://grafana.com/docs/loki/latest/get-started/"
+      }
+    ]
+  },
+  "alerts": {
+    "analogy": "按体征持续观察并在条件成立时发通知的值班台。",
+    "mechanism": [
+      {
+        "title": "定义条件",
+        "explanation": "选择指标、比较方式、阈值及资源范围，依据正常基线与服务目标。"
+      },
+      {
+        "title": "周期评估",
+        "explanation": "按配置运行查询规则，判断每个标签组对应状态。"
+      },
+      {
+        "title": "等待与触发",
+        "explanation": "持续满足条件达到配置时长后触发；无数据和评估失败需单独处理。"
+      },
+      {
+        "title": "通知与收敛",
+        "explanation": "通知系统可对告警分组、去重、静默；恢复条件后根据设置更新状态。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "阈值",
+        "explanation": "判断指标是否进入关注区间的条件。"
+      },
+      {
+        "term": "for 时长",
+        "explanation": "Prometheus 规则中条件需持续满足的时长。"
+      },
+      {
+        "term": "告警分组",
+        "explanation": "按选定标签集合归并相关通知。"
+      },
+      {
+        "term": "静默",
+        "explanation": "暂停对于匹配告警的通知，不一定停止检测。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "表达式及阈值",
+        "explanation": "根据基线确定，并处理变化趋势、比率或分母问题。"
+      },
+      {
+        "name": "评估/持续时间",
+        "explanation": "选择窗口以控制灵敏度与误报。"
+      },
+      {
+        "name": "通知路由和静默",
+        "explanation": "配置责任归属、分组、通知通道和维护期。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "指标越过阈值但未告警",
+        "check": "核查表达式、持续时间和评估结果；再查通知静默与路由。"
+      },
+      {
+        "symptom": "告警消失但业务依旧慢",
+        "check": "检查告警是否因配置修改、缺失数据而恢复，独立验证业务指标。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "触发告警数量",
+        "unit": "条",
+        "meaning": "按规则和标签区分，不等于独立事故数量。"
+      },
+      {
+        "name": "通知投递失败数",
+        "unit": "次/周期",
+        "meaning": "定位告警传递链路问题。"
+      },
+      {
+        "name": "规则评估耗时",
+        "unit": "秒",
+        "meaning": "确认评估周期有足够余量。"
+      }
+    ],
+    "misconception": "调高阈值或静默只改变报警行为，不一定改善系统性能。",
+    "quiz": {
+      "question": "连接数保持 72，上限从 100 改成 140，告警率降到 51.4%。这说明？",
+      "choices": [
+        "数据库实际连接数变少",
+        "比例下降，仍需核查活跃连接及业务压力",
+        "应用一定无需优化"
+      ],
+      "answer": 1,
+      "explanation": "分母改变可使告警消失，但实际使用与性能可能不变，应对比真实指标。"
+    },
+    "sources": [
+      {
+        "title": "Prometheus 告警规则",
+        "url": "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+      }
+    ]
+  }
+}
