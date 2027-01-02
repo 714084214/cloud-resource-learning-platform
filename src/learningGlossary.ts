@@ -427,5 +427,41 @@ export const learningGlossary: GlossaryTerm[] = [
     "detail": "多个容器可共享只读镜像层，各自拥有独立可写层。OverlayFS 以 merged 视图展示层叠结果；容器删除后其可写层数据通常消失。独立 volume 可保留应用数据。",
     "misconception": "删除容器中的镜像层文件不等于修改共享镜像；volume 与容器可写层生命周期也不同。",
     "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/"
+  },
+  {
+    "id": "tls-handshake",
+    "term": "TLS 1.3 / CertificateVerify",
+    "topic": "网络协议与路由",
+    "brief": "TLS 握手协商会话密钥，并通过证书和签名验证通信对端身份。",
+    "detail": "本例常规基于证书的完整握手中，ClientHello 与 ServerHello 交换参数和临时公钥，导出握手密钥；服务器证书与 CertificateVerify 用于身份认证，Finished 验证握手记录及密钥。客户端应验证证书身份与有效性。",
+    "misconception": "证书不是用于直接加密所有 HTTPS 内容的密钥；TLS 建立后使用协商出的对称会话密钥保护记录。",
+    "source": "https://www.rfc-editor.org/rfc/rfc8446.html"
+  },
+  {
+    "id": "pitr-restore",
+    "term": "PITR / 基础备份与 WAL 归档",
+    "topic": "WAL 与空间",
+    "brief": "恢复到指定时间点需要可用基础备份和连续、对应时间线的 WAL。",
+    "detail": "PostgreSQL 在独立恢复环境加载基础备份，然后依序重放 WAL 直至设定恢复目标；归档日志断档可能使目标不可达。必须验证备份、日志完整性、时间线和目标边界，避免恢复过头。",
+    "misconception": "单独一个逻辑导出不自动支持以 WAL 重放实现物理 PITR；生产恢复须验证目标与切换决策，不能直接删除原日志。",
+    "source": "https://www.postgresql.org/docs/17/continuous-archiving.html"
+  },
+  {
+    "id": "fsync-durability",
+    "term": "Page Cache / fsync",
+    "topic": "操作系统与内存",
+    "brief": "页缓存可先响应写入；fsync 将相关文件修改及必要元数据同步到存储。",
+    "detail": "普通缓冲写先修改内存缓存，脏页可能稍后回写。成功 fsync 表示系统完成对应文件的数据和所需元数据同步，但目录项持久化可能还需目录 fsync；实际保证依赖文件系统、设备正确兑现同步和错误处理。",
+    "misconception": "write 成功不等于断电后必定存在，direct I/O 也不能单独保证存储设备持久化。",
+    "source": "https://man7.org/linux/man-pages/man2/fsync.2.html"
+  },
+  {
+    "id": "raft-majority",
+    "term": "Raft Term / Majority",
+    "topic": "消息队列",
+    "brief": "Raft 通过任期、选举和多数派确认维持复制日志一致性。",
+    "detail": "固定成员集内，候选者须获得多数票并符合日志新旧规则才可成为 leader。leader 可在其当前任期的条目复制到多数成员后推进提交索引；其他旧任期条目不能只按副本数直接提交。",
+    "misconception": "五节点多数派是至少三台；失去多数派的旧 leader 无法确认新提交。Raft 适用于例如 etcd 的复制日志或 Kafka KRaft 元数据层，不等于所有消息队列的数据分区复制机制。",
+    "source": "https://raft.github.io/raft.pdf"
   }
 ];

@@ -1,0 +1,16 @@
+.fsc-lab{color:#172940;background:#f6f9fc;border:1px solid #cbddeb;border-radius:14px;padding:clamp(10px,2vw,20px);min-width:0;text-align:left;line-height:1.55;overflow-wrap:anywhere}
+.fsc-lab h3,.fsc-lab h4,.fsc-lab p{margin:0 0 .5rem}.fsc-lab-head>small{color:#126174;font-weight:750}
+.fsc-lab h3{font-size:1.18rem}.fsc-lab h4{font-size:.96rem;color:#16456a}.fsc-lab p,.fsc-lab details{font-size:.87rem}
+.fsc-lab button{width:auto;max-width:100%;min-width:0;min-height:36px;border:1px solid #91abc3;border-radius:7px;background:white;color:#193f60;padding:6px 9px;font:inherit;font-size:.84rem;margin:0;cursor:pointer}
+.fsc-lab button:disabled{opacity:.55;cursor:default}.fsc-lab button[aria-pressed=true]{background:#dcecff;border:2px solid #286ea8}
+.fsc-lab :is(button,summary,a):focus-visible{outline:3px solid #d48c21;outline-offset:2px}
+.fsc-lab-flow,.fsc-lab-metrics{padding:10px;border:1px solid #bed2e8;border-radius:10px;background:white;min-width:0;margin:8px 0}
+.fsc-lab-track{display:flex;align-items:stretch;flex-wrap:wrap;gap:4px;margin:7px 0}.fsc-lab-stage{flex:1 1 120px;min-width:0;background:#e8f2fa;border:1px solid #b1cde1;border-radius:8px;padding:8px;display:grid;gap:4px}
+.fsc-lab-stage[data-fsc-stage=user]{background:#f2e9fc;border-color:#c8ace4}.fsc-lab-stage[data-fsc-stage=device]{background:#fff1d8;border-color:#dabd7d}.fsc-lab-stage[data-fsc-stage=disk]{background:#e0f4e6;border-color:#a0ccb0}
+.fsc-lab-stage strong{font-size:.82rem}.fsc-lab-stage b{font-size:1.15rem;color:#172e4e}.fsc-lab-stage small,.fsc-lab-flow small{font-size:.75rem;color:#3c5a76}.fsc-lab-arrow{align-self:center;font-weight:750;color:#426587}
+.fsc-lab-controls>div,.fsc-lab-crash>div,.fsc-lab-quiz>div{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fsc-lab-crash{margin:8px 0;padding:9px;background:#fff0da;border:1px solid #dfbd81;border-radius:8px}
+.fsc-lab-status{margin:9px 0;border-left:4px solid #2875a8;background:#e6f3ff;padding:10px;border-radius:5px;font-size:.9rem}
+.fsc-lab-metrics>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr));gap:5px;margin-bottom:7px}.fsc-lab-metrics>div>span{border:1px solid #cbddeb;background:#eff5fb;border-radius:6px;min-width:0;padding:7px;font-size:.75rem}.fsc-lab-metrics b{display:block;font-size:.95rem;color:#21486e}
+.fsc-lab-quiz{margin:10px 0;padding:9px;background:#fff9e8;border:1px solid #e4d09b;border-radius:8px}
+.fsc-lab details{margin-top:10px}.fsc-lab summary{font-weight:700;cursor:pointer}.fsc-lab details p{margin-top:7px}.fsc-lab a{color:#155d98;text-decoration:underline}

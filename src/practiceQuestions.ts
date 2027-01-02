@@ -777,5 +777,61 @@ export const practiceQuestions: PracticeQuestion[] = [
     "explanation": "OverlayFS 示例中 A 的更改发生在 A 独立可写层，B 的文件视图不因此改变。",
     "difficulty": "基础",
     "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/"
+  },
+  {
+    "id": "tls-cert-identity",
+    "topic": "网络协议与路由",
+    "prompt": "浏览器收到 TLS 1.3 服务端证书，且主机名不匹配。应该如何理解？",
+    "choices": [
+      "忽略身份错误，数据加密即可",
+      "握手身份验证失败，不应继续当成可信连接",
+      "证书等同于 DNS 记录，重启应用就好"
+    ],
+    "answer": 1,
+    "explanation": "加密连接仍需身份认证；客户端验证证书名称等条件，并在错误时停止或警告，不应当作可信服务器。",
+    "difficulty": "基础",
+    "source": "https://www.rfc-editor.org/rfc/rfc8446.html"
+  },
+  {
+    "id": "pitr-gap",
+    "topic": "WAL 与空间",
+    "prompt": "PostgreSQL 基础备份有效，但恢复目标前缺少中间一段所需 WAL。能否直接跳过再恢复后续？",
+    "choices": [
+      "可以，WAL 文件相互独立",
+      "可以，任何快照都能补齐",
+      "通常不能，此恢复路径需要连续且正确时间线的 WAL"
+    ],
+    "answer": 2,
+    "explanation": "连续归档恢复依赖重放历史，缺失所需日志使目标不可保证可达；需找回正确日志或可用备份路径。",
+    "difficulty": "进阶",
+    "source": "https://www.postgresql.org/docs/17/continuous-archiving.html"
+  },
+  {
+    "id": "fsync-write",
+    "topic": "操作系统与内存",
+    "prompt": "普通缓冲 write 返回成功，数据仍在脏页。此时突然断电可能发生什么？",
+    "choices": [
+      "未持久化数据可能丢失；需要适当同步和错误处理",
+      "数据一定安全，因为系统调用成功",
+      "写入一定已同步至数据库所有副本"
+    ],
+    "answer": 0,
+    "explanation": "写入返回值与断电持久性是不同保证。脏页可稍后回写，可靠的持久化还依赖同步和设备语义。",
+    "difficulty": "进阶",
+    "source": "https://man7.org/linux/man-pages/man2/fsync.2.html"
+  },
+  {
+    "id": "raft-majority-write",
+    "topic": "消息队列",
+    "prompt": "三节点固定成员 Raft 中，leader 只能联系自己，其他两节点断开。能成功提交当前任期的新条目吗？",
+    "choices": [
+      "可以，leader 永远可以单独提交",
+      "不能，它无法获得多数派确认",
+      "可以，提交不依赖复制"
+    ],
+    "answer": 1,
+    "explanation": "三节点多数派为两台，单节点不能安全推进当前任期新条目的提交。",
+    "difficulty": "基础",
+    "source": "https://raft.github.io/raft.pdf"
   }
 ];

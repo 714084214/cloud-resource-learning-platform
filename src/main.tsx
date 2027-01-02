@@ -4,7 +4,7 @@ const EnterpriseScenario=lazy(()=>import('./EnterpriseScenarioLearningLab'));
 const ResourceAnimation=lazy(()=>import('./ResourceAnimationLab'));
 const KnowledgeCatalog=lazy(()=>import('./KnowledgeCatalog'));
 function InlineAnimationPreview({id,onCompare}:{id:string;onCompare:(id:string)=>void}){const [open,O]=useState(false);return <details className="inline-animation-preview" data-inline-animation onToggle={e=>O(e.currentTarget.open)}><summary>快速预览 · 在此播放</summary>{open&&<Suspense fallback={<p role="status">正在加载动画…</p>}><ResourceAnimation key={id} id={id} compact onCompareResource={onCompare}/></Suspense>}</details>}
-const focusedLabs:Record<string,LabId>={rds:'innodb-write',dds:'mongo',nginx:'nginx-internals',prom:'prometheus',k8s:'k8s-networking',es:'elasticsearch',mq:'kafka',container:'docker-layers'};
+const focusedLabs:Record<string,LabId>={backup:'pitr',disk:'filesystem-cache',file:'filesystem-cache',rds:'innodb-write',dds:'mongo',nginx:'nginx-internals',prom:'prometheus',k8s:'k8s-networking',es:'elasticsearch',mq:'kafka',container:'docker-layers'};
 const sceneResourceIds=new Set(['user','elb','ecs1','ecs2','rds','redis','vpc','az','subnet']);
 const modes=[['architecture','3D 云架构'],['catalog','知识检索'],['enterprise','综合业务实战'],['animation','原理动画'],['learn','学习路径'],['overview','完整资源总览'],['trace','请求追踪'],['fault','故障实验室'],['network','网络拆解'],['observe','监控排障']];
 function App(){

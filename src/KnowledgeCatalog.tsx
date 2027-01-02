@@ -10,7 +10,7 @@ type Facet='all'|Kind
 type Props={onResource:(id:string)=>void,onLab:(id:LabId)=>void,onGlossary:(term:string)=>void,initialQuery?:string,onQueryChange?:(q:string)=>void,compact?:boolean}
 type Link={kind:Kind,id:string,title:string}
 type Entry={key:string,id:string,kind:Kind,title:string,secondary:string,tag:string,description:string,aliases:string,context:string,links:Link[]}
-type Match={entry:Entry,score:number,via:'title'|'alias'|'content'}
+type Match={entry:Entry,score:number,via:'title'|'alias'|'content'|'problem'}
 const modes:Record<string,string>={tech:'技术原理',network:'网络拆解',observe:'监控排障'}
 const kinds:Kind[]=['resource','lab','term']
 const kindNames:Record<Kind,string>={resource:'云资源',lab:'交互实验',term:'关键词'}
@@ -18,6 +18,10 @@ const facetNames:Record<Facet,string>={all:'全部',...kindNames}
 // Only aliases for existing guides, verified against their subject matter.
 // New guides are indexed automatically via their titles, tags, and linked resources.
 const labAliases:Record<string,string>={
+ 'tls':'tls https 证书 握手 加密 会话',
+ 'pitr':'pitr 时间点恢复 备份 wal binlog 恢复',
+ 'filesystem-cache':'文件系统 缓存 page cache writeback fsync dirty 脏页 持久化',
+ 'raft':'raft 共识 leader follower 选举 日志复制 多数派',
  'oracle':'oracle 数据库 rac data guard dg redo archive fra 归档 容灾 主备',
  'elasticsearch':'elasticsearch es 倒排索引 搜索 full text shard 分片',
  'kafka':'kafka topic partition offset consumer group 消费者组 lag 消费积压',
@@ -88,16 +92,41 @@ function has(text:string,token:string){
  const condensed=compactText(token)
  return condensed.length>2&&compactText(norm).includes(condensed)
 }
+// Fixed teaching shortcuts, not automated diagnosis. Only actual indexed
+// guides can become results or direct-learning shortcuts.
+export const problemShortcuts=[
+ {id:'connection',question:'连接数一直报警',reason:'分清数据库连接上限和应用连接池'},
+ {id:'wal',question:'WAL 超了设置就不能写了吗',reason:'区分软阈值、日志保留和磁盘耗尽'},
+ {id:'tablespace',question:'删了数据为什么磁盘没变',reason:'理解旧版本、页内复用和文件空间'}
+] as const
+export function matchProblemLabs(query:string,index=knowledgeIndex):string[]{
+ const q=normalize(query),matched:string[]=[]
+ if(/连接(?:池|数)|max_connections|connection pool/.test(q)&&/警|超|满|高|等待|拒绝|使用率|利用率|threshold/.test(q))matched.push('connection')
+ if(/\bwal\b|max_wal_size/.test(q)&&/超|满|写|磁盘|设置|阈值|保留|不能|limit|disk|retention/.test(q))matched.push('wal')
+ if(/删(?:了|除|掉|数据)|清理|delete/.test(q)&&/磁盘|空间|文件|容量|disk|space/.test(q))matched.push('tablespace')
+ return matched.filter(id=>index.some(e=>e.kind==='lab'&&e.id===id))
+}
+
+// Standard native isComposing and the composition lifecycle ref cover
+// active composition. 229 is a deprecated compatibility fallback for
+// keydown/composition event ordering; never the only IME check.
+// https://developer.chrome.com/docs/modern-web-guidance/guides/forms/ime-safe-enter-submit
+// https://developer.mozilla.org/en-US/docs/Web/API/Element/keydown_event
+export function isCatalogComposition(event:{isComposing?:boolean,keyCode?:number},composing:boolean):boolean{
+ return composing||event.isComposing===true||event.keyCode===229
+}
 export function findKnowledge(query:string,facet:Facet='all',index=knowledgeIndex):Match[]{
  const q=normalize(query)
- const tokens=[...new Set(q.split(/[\s,，;；、]+/).filter(t=>/[\p{L}\p{N}]/u.test(t)))]
+ const tokens=[...new Set(q.split(/[\s,，;；、/]+/).filter(t=>/[\p{L}\p{N}]/u.test(t)))]
+ const problemIds=matchProblemLabs(query,index)
  const filtered=index.filter(e=>facet==='all'||e.kind===facet)
  if(!tokens.length)return filtered.map(entry=>({entry,score:0,via:'title'}))
- return filtered.flatMap(entry=>{
+ return filtered.flatMap<Match>(entry=>{
   const primary=entry.title+' '+entry.secondary+' '+entry.id
   const alias=entry.aliases
   const content=entry.description+' '+entry.context+' '+entry.tag
   const scores=tokens.map(t=>has(primary,t)?12:has(alias,t)?8:has(content,t)?3:0)
+  if(entry.kind==='lab'&&problemIds.includes(entry.id))return [{entry,score:100+scores.reduce((a,b)=>a+b,0),via:'problem' as const}]
   if(scores.some(s=>s===0))return []
   const exact=[entry.title,entry.secondary,entry.id].some(s=>normalize(s)===q)?36:has(entry.title,q)?12:0
   const score=scores.reduce((a,b)=>a+b,0)+exact
@@ -113,18 +142,21 @@ const suggested=[{label:'RIP / OSPF',query:'RIP'},{label:'MySQL DELETE',query:'m
 const originNotes:Record<string,string>={oracle:'Oracle 为关联数据库产品关键词，当前目录不代表有独立 Oracle 专项实验。',kafka:'Kafka 在消息投递实验中作为对照，当前目录不代表有独立 Kafka 专项实验。',docker:'Docker 为容器相关技术，当前资源入口展示容器原理；是否有专项实验以实际结果为准。'}
 const icons:Record<Kind,string>={resource:'◇',lab:'▷',term:'Aa'}
 export default function KnowledgeCatalog({onResource,onLab,onGlossary,initialQuery='',onQueryChange,compact=false}:Props){
- const [query,setQuery]=useState(initialQuery),[facet,setFacet]=useState<Facet>('all'),[expanded,setExpanded]=useState<Kind[]>([]),[recent,setRecent]=useState<string[]>(loadRecent)
- const input=useRef<HTMLInputElement>(null),inputId=useId()
- useEffect(()=>{setQuery(initialQuery);setExpanded([])},[initialQuery])
+ const [query,setQuery]=useState(initialQuery),[draft,setDraft]=useState(initialQuery),[composing,setComposing]=useState(false),[facet,setFacet]=useState<Facet>('all'),[expanded,setExpanded]=useState<Kind[]>([]),[recent,setRecent]=useState<string[]>(loadRecent)
+ const input=useRef<HTMLInputElement>(null),inputId=useId(),compositionRef=useRef(false)
+ // Do not overwrite an active IME draft when the parent echoes the committed query.
+ useEffect(()=>{if(!compositionRef.current){setQuery(initialQuery);setDraft(initialQuery);setExpanded([])}},[initialQuery])
  const matches=useMemo(()=>findKnowledge(query),[query])
  const counts=useMemo(()=>Object.fromEntries(kinds.map(k=>[k,matches.filter(m=>m.entry.kind===k).length])) as Record<Kind,number>,[matches])
  const totalCounts=useMemo(()=>Object.fromEntries(kinds.map(k=>[k,knowledgeIndex.filter(e=>e.kind===k).length])) as Record<Kind,number>,[])
  const visible=facet==='all'?matches:matches.filter(m=>m.entry.kind===facet)
  const usefulQuery=!!query.trim()
  const groupOrder=usefulQuery?[...new Set(visible.map(m=>m.entry.kind))]:kinds
- function change(q:string){setQuery(q);setExpanded([]);onQueryChange?.(q)}
- function clear(){change('');input.current?.focus()}
+ function commit(q:string){setQuery(q);setExpanded([]);onQueryChange?.(q)}
+ function change(q:string){setDraft(q);commit(q)}
+ function clear(){if(compositionRef.current)return;change('');input.current?.focus()}
  function navigate(kind:Kind,id:string){
+   if(compositionRef.current)return
    const entry=knowledgeIndex.find(e=>e.kind===kind&&e.id===id);if(!entry)return
    const value=[entry.key,...recent.filter(k=>k!==entry.key)].slice(0,6)
    setRecent(value);try{localStorage.setItem(key,JSON.stringify(value))}catch{}
@@ -132,14 +164,22 @@ export default function KnowledgeCatalog({onResource,onLab,onGlossary,initialQue
    else if(kind==='lab')onLab(id as LabId)
    else onGlossary(entry.title)
  }
+ const openFirst=()=>{if(!compositionRef.current&&usefulQuery&&visible[0])navigate(visible[0].entry.kind,visible[0].entry.id)}
+ const availableProblems=problemShortcuts.filter(p=>knowledgeIndex.some(e=>e.kind==='lab'&&e.id===p.id))
  const showAll=(kind:Kind)=>setExpanded(prev=>prev.includes(kind)?prev.filter(k=>k!==kind):[...prev,kind])
  const obviousNotes=Object.entries(originNotes).filter(([id])=>normalize(query).includes(id)&&!labGuides.some(g=>normalize(g.id)===id||normalize(g.id).startsWith(id+'-')||normalize(g.title).includes(id))).map(([id,note])=><p key={id} className="kc-note">{note}</p>)
  const recentEntries=recent.map(k=>knowledgeIndex.find(e=>e.key===k)!).filter(Boolean)
- return <section className={'kc-lab'+(compact?' kc-compact':'')} data-testid="kc-lab">
+ return <section className={'kc-lab'+(compact?' kc-compact':'')} data-testid="kc-lab" data-composing={composing}>
   <header className="kc-hero"><span className="kc-kicker">KNOWLEDGE ATLAS · 技术百科</span><h2>你想弄懂什么技术？</h2><p>统一搜索资源、动画实验与术语。结果来自本网站现有课程，点击即可直接学习。</p>
    <div className="kc-totals">{kinds.map(k=><span key={k} data-kc-total={k}><b>{totalCounts[k]}</b> {kindNames[k]}</span>)}</div>
-   <div className="kc-search"><label htmlFor={inputId}>搜索关键字</label><div><span aria-hidden="true">⌕</span><input ref={input} id={inputId} data-testid="kc-query" type="search" value={query} placeholder="例如 RIP、MySQL DELETE、连接池、GC..." onChange={e=>change(e.target.value)} onKeyDown={e=>{if(e.key==='Escape'){e.preventDefault();clear()}else if(e.key==='Enter'&&usefulQuery&&visible[0]){e.preventDefault();navigate(visible[0].entry.kind,visible[0].entry.id)}}}/>{query&&<button type="button" data-testid="kc-clear" onClick={clear} aria-label="清空搜索">×</button>}</div><small>输入多个关键词用空格分隔；Enter 打开首个匹配结果。</small></div>
-   <div className="kc-suggest" aria-label="搜索示例">{suggested.map(s=><button type="button" key={s.query} onClick={()=>{setFacet('all');change(s.query);input.current?.focus()}}>{s.label}</button>)}</div>
+   <div className="kc-search"><label htmlFor={inputId}>搜索关键词或技术问题</label><div className="kc-search-field"><span aria-hidden="true">⌕</span><input ref={input} id={inputId} data-testid="kc-query" type="text" inputMode="search" enterKeyHint="go" autoComplete="off" value={draft} placeholder="例如 RIP、连接数报警、MySQL DELETE..." onCompositionStart={()=>{compositionRef.current=true;setComposing(true)}} onCompositionEnd={e=>{compositionRef.current=false;setComposing(false);change(e.currentTarget.value)}} onChange={e=>{const value=e.currentTarget.value;setDraft(value);if(!compositionRef.current&&!(e.nativeEvent as InputEvent).isComposing)commit(value)}} onKeyDown={e=>{
+    // Keep IME confirmation/cancellation native; this is not a form submit.
+    if(isCatalogComposition(e.nativeEvent,compositionRef.current))return
+    if(e.key==='Escape'){e.preventDefault();clear()}
+    else if(e.key==='Enter'&&!e.repeat&&usefulQuery&&visible[0]){e.preventDefault();openFirst()}
+   }}/>{draft&&<button type="button" data-testid="kc-clear" disabled={composing} onClick={clear} aria-label="清空搜索">×</button>}</div><div className="kc-search-actions"><small data-testid="kc-input-hint">{composing?'正在确认输入法候选字，确认后更新结果。':'输入多个关键词用空格分隔。Enter 或按钮打开首个匹配结果。'}</small><button type="button" data-testid="kc-open-first" onClick={openFirst} disabled={composing||!usefulQuery||!visible.length}>打开首项 →</button></div></div>
+   <div className="kc-suggest" aria-label="搜索示例">{suggested.map(s=><button type="button" key={s.query} disabled={composing} onClick={()=>{setFacet('all');change(s.query);input.current?.focus()}}>{s.label}</button>)}</div>
+   {availableProblems.length>0&&<div className="kc-problems" aria-label="按常见技术问题直接学习"><div className="kc-problem-heading"><b>遇到这些问题？</b><small>直接进入对应的教学实验</small></div><div className="kc-problem-grid">{availableProblems.map(p=><button type="button" key={p.id} data-testid={'kc-problem-'+p.id} disabled={composing} onClick={()=>{change(p.question);setFacet('all');navigate('lab',p.id)}}><strong>{p.question}</strong><small>{p.reason}</small><span aria-hidden="true">→</span></button>)}</div></div>}
   </header>
   {!usefulQuery&&recentEntries.length>0&&<div className="kc-recent"><div><b>最近查看</b><button type="button" onClick={()=>{setRecent([]);try{localStorage.removeItem(key)}catch{}}}>清除记录</button></div><div>{recentEntries.map(e=><button key={e.key} onClick={()=>navigate(e.kind,e.id)} type="button"><span aria-hidden="true">{icons[e.kind]}</span>{e.title}</button>)}</div></div>}
   <div className="kc-filter" role="group" aria-label="筛选知识类型">{(['all',...kinds] as Facet[]).map(k=><button key={k} type="button" data-testid={'kc-facet-'+k} aria-pressed={facet===k} onClick={()=>{setFacet(k);setExpanded([])}}>{facetNames[k]} <b>{k==='all'?matches.length:counts[k]}</b></button>)}</div>
@@ -151,7 +191,7 @@ export default function KnowledgeCatalog({onResource,onLab,onGlossary,initialQue
    const isAll=expanded.includes(kind)||facet!== 'all',size=compact?4:6
    return <section className="kc-group" key={kind} data-kc-group={kind}><header><div><span className={'kc-icon '+kind} aria-hidden="true">{icons[kind]}</span><h3>{kindNames[kind]}</h3></div><small>{group.length} 项</small></header>
     <div className="kc-grid">{group.slice(0,isAll?group.length:size).map(({entry,via})=><article className={'kc-card '+kind} key={entry.key} data-kc-entry={entry.key} data-kc-kind={kind}>
-      <div className="kc-card-top"><span className="kc-tag">{entry.tag}</span>{usefulQuery&&via!=='title'&&<small>{via==='alias'?'相关名称':'内容相关'}</small>}</div>
+      <div className="kc-card-top"><span className="kc-tag">{entry.tag}</span>{usefulQuery&&via!=='title'&&<small>{via==='problem'?'问题匹配':via==='alias'?'相关名称':'内容相关'}</small>}</div>
       <button type="button" className="kc-title" data-testid={'kc-open-'+kind+'-'+entry.id} onClick={()=>navigate(kind,entry.id)}><span>{entry.title}</span><i aria-hidden="true">↗</i></button>
       {entry.secondary!==entry.title&&entry.secondary!==entry.description&&<p className="kc-secondary">{entry.secondary}</p>}
       <p className="kc-description">{entry.description}</p>
