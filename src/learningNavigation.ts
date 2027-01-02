@@ -1,4 +1,8 @@
 export const labGuides=[
+{id:'tcp-steps',mode:'tech',title:'TCP 连接与传输',tag:'握手 / 确认 / 重传',resources:['elb','user','nginx','ecs1']},
+{id:'index-path',mode:'tech',title:'一条索引怎样定位到行？',tag:'全表扫描 / B+ 树',resources:['rds','app']},
+{id:'pod-control',mode:'tech',title:'Pod 故障后谁来接替？',tag:'控制器 / Service / 就绪',resources:['k8s','container','ecs1']},
+{id:'mq-delivery',mode:'tech',title:'消息处理与重复投递',tag:'积压 / 重试 / 幂等',resources:['mq','app']},
 {id:'ingress-path',mode:'network',title:'公网入口条件链路',tag:'DNS / CDN / WAF / TLS',resources:['user','dns','cdn','waf','eip','elb','ecs1']},
 {id:'topology',mode:'network',title:'VPC 与网络连通',tag:'边界 / 路由 / 安全组',resources:['vpc','az','subnet','route','sg','nat','igw','acl','firewall','eip','elb','ecs1','ecs2']},
 {id:'bandwidth',mode:'network',title:'带宽与流量',tag:'估算传输时间',resources:['eip','elb','nat','vpc','obs','cdn']},

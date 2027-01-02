@@ -12,8 +12,12 @@
 - 总览可展开局部关系图，区分依赖与关联来源，点击向邻接资源探索。
 - 指标及状态均为教学说明，不是真实账号监控。学习顺序不等于物理网络跳数。
 
+## 技术原理实验
+
+从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只加载一个互动场景：TCP 确认与重传、InnoDB 索引查找、Pod 就绪与调谐、消息重投与幂等。所有数据为教学模拟，无云或数据库连接。
+
 ## 本地运行
 使用 Node 22：`npm ci`、`npm run dev`。构建：`npm run build`。访问终端输出的地址（部署基路径为 /cloud-resource-learning-platform/）。
 
 ## 验证
-GitHub Actions 在部署前用 Chrome 测试 1440px 与 720px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。
+GitHub Actions 在构建预览和部署后的正式 Pages 用 Chrome 测试 1440px、720px 和 390px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。

@@ -1,0 +1,26 @@
+.k8s-lab{color:#17293e;background:#f6f9ff;border:1px solid #cfdeee;border-radius:16px;padding:clamp(12px,2vw,22px);min-width:0;line-height:1.5;text-align:left;overflow-wrap:anywhere;container-type:inline-size}
+.k8s-lab h3,.k8s-lab h4,.k8s-lab h5,.k8s-lab p{margin:0 0 .5rem}
+.k8s-lab-intro>small{color:#125d85;font-weight:750}
+.k8s-lab h3{font-size:1.24rem}
+.k8s-lab h4{font-size:1rem;color:#184466}
+.k8s-lab p,.k8s-lab details{font-size:.89rem}
+.k8s-lab-panel{background:white;border-radius:12px;padding:12px;margin-top:12px;border:1px solid #ccddec}
+.k8s-lab-controls,.k8s-lab-actions,.k8s-lab-endpoints{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.k8s-lab select,.k8s-lab button{min-height:36px;width:auto;margin:0;border:1px solid #91aac4;background:#fff;color:#173756;border-radius:7px;font:inherit;font-size:.84rem;padding:5px 9px;cursor:pointer}
+.k8s-lab .k8s-lab-primary{background:#184f82;color:#fff;border-color:#184f82;font-weight:700}
+.k8s-lab :is(button,select,summary,a):focus-visible{outline:3px solid #e59320;outline-offset:2px}
+.k8s-lab .k8s-lab-count{margin:.6rem 0;font-weight:700}
+.k8s-lab-nodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.k8s-lab-node,.k8s-lab-wait{min-width:0;padding:8px;border-radius:9px;background:#edf3f9;border:1px solid #c3d6e9}
+.k8s-lab-wait{margin-top:8px;background:#fff8e7;border-color:#dec37b}
+.k8s-lab-node h5{font-size:.95rem}.k8s-lab-node small{font-weight:400}
+.k8s-lab ul{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.k8s-lab-pod{padding:7px;border-left:4px solid #228466;border-radius:5px;background:white}
+.k8s-lab-pod span,.k8s-lab-pod small{display:block}.k8s-lab-pod[data-phase]:not([data-phase=ready]){border-left-color:#bd7d21}
+.k8s-lab-target{outline:2px solid #236ba4}
+.k8s-lab-actions{margin-top:5px}.k8s-lab-actions button{font-size:.76rem}
+.k8s-lab-endpoints{margin:8px 0}.k8s-lab-endpoints span{background:#e2f4e9;border-radius:18px;padding:3px 8px;font-size:.82rem}
+.k8s-lab-endpoints .k8s-lab-hit{color:white;background:#236c50}
+.k8s-lab .k8s-lab-note{padding:10px 12px;border-left:4px solid #297497;background:#e6f4fd;margin:12px 0}
+.k8s-lab summary{cursor:pointer;font-weight:700}
+.k8s-lab details p{margin-top:6px}.k8s-lab a{color:#145e94;text-decoration:underline}
