@@ -15,7 +15,7 @@
 
 ## 技术原理实验
 
-从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只加载一个互动场景，按网络与架构、数据库与系统、分布式、回顾检验组织。包含立体云架构、CIDR 位运算与最长前缀匹配、TCP 确认与重传、负载均衡策略、InnoDB 索引查找、PostgreSQL 事务隔离与行锁及物理流复制、虚拟地址转换与缺页、CPU 调度、Pod 就绪与调谐、消息重投与幂等、自测和词典。资源详情先给出简明解释与类比，再按需展开机制、关键词和排障；测试答题与原来的全站词典/练习相互独立。所有数据为教学模拟，无云或数据库连接。
+从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只显示一个课程分类和一个活跃实验，按网络架构、DBA 数据库原理、操作系统、编程语言运行机制、分布式及回顾检验组织。包含立体云架构、CIDR 位运算与最长前缀匹配、TCP 确认与重传、负载均衡策略、InnoDB 索引查找、PostgreSQL SQL 执行计划、事务隔离与行锁及物理流复制、InnoDB DELETE/undo/redo/binlog/purge、数据压缩与重写空间、虚拟地址转换与缺页、CPU 调度、JVM 可达性回收、CPython 引用计数与 Go 追踪回收对照、Pod 就绪与调谐、消息重投与幂等、自测和词典。资源详情先给出简明解释与类比，再按需展开机制、关键词和排障；测试答题与原来的全站词典/练习相互独立。所有数据为教学模拟，无云或数据库连接。全站练习含 41 题和 33 条词典解释，另有各资源 37 个专项自测。
 
 教学交互参考 [IES WWC 的学习实践指南](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)（图文结合、交替示例与练习、主动回忆）与 [VisuAlgo](https://visualgo.net/en)（可控可重放的可视化示例）；本项目的案例、界面和数据模型独立实现。
 
@@ -23,4 +23,4 @@
 使用 Node 22：`npm ci`、`npm run dev`。构建：`npm run build`（自动校验每个资源的原理数据）。单独检查：`npm run check:principles`。访问终端输出的地址（部署基路径为 /cloud-resource-learning-platform/）。
 
 ## 验证
-GitHub Actions 在构建预览和部署后的正式 Pages 用 Chrome 测试 1440px、720px 和 390px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。
+GitHub Actions 在构建预览和部署后的正式 Pages 用 Chrome 测试 1440px、720px 和 390px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。CI 安装 Ubuntu Noto CJK 以校验实际中文渲染，页面使用本机中文字体回退，不依赖外部字体 CDN。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。

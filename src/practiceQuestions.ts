@@ -483,5 +483,89 @@ export const practiceQuestions: PracticeQuestion[] = [
     "explanation": "有些缺页只需内存操作，例如匿名页按需分配。无有效映射或权限不符时才可能无法完成访存。",
     "difficulty": "进阶",
     "source": "https://docs.kernel.org/mm/page_tables.html"
+  },
+  {
+    "id": "sql-estimate",
+    "topic": "数据库索引与事务",
+    "prompt": "表有索引，但优化器预计读取大部分行时，哪种计划一定正确？",
+    "choices": [
+      "必须使用索引",
+      "可能选择扫描，需结合成本估计与证据",
+      "直接把 EXPLAIN 估计成本当毫秒"
+    ],
+    "answer": 1,
+    "explanation": "优化器比较不同路径的估计成本；有索引并不保证最省成本，估计也不等于测得的运行时间。",
+    "difficulty": "基础",
+    "source": "https://www.postgresql.org/docs/16/using-explain.html"
+  },
+  {
+    "id": "inno-old-view",
+    "topic": "数据库索引与事务",
+    "prompt": "InnoDB DELETE 已提交，早先一致性读仍需要旧行。Purge 会怎样？",
+    "choices": [
+      "可以无条件清除所有历史",
+      "删除 `.ibd` 即可释放",
+      "旧读视图可能阻止这部分历史被清理"
+    ],
+    "answer": 2,
+    "explanation": "旧视图仍可能依赖相关历史，提交、purge 和空间回收是不同阶段。",
+    "difficulty": "进阶",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/innodb-purge-configuration.html"
+  },
+  {
+    "id": "binlog-role",
+    "topic": "WAL 与空间",
+    "prompt": "MySQL 中用于复制及从备份恢复到特定时间点的重要日志是？",
+    "choices": [
+      "Binlog",
+      "Undo log",
+      "仅查询慢日志"
+    ],
+    "answer": 0,
+    "explanation": "启用的 binlog 保存变更事件用于复制及时间点恢复；redo 是 InnoDB 崩溃恢复机制，undo 用于撤销和旧版本。",
+    "difficulty": "基础",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/binary-log.html"
+  },
+  {
+    "id": "compression-tradeoff",
+    "topic": "WAL 与空间",
+    "prompt": "数据库数据页启用压缩，保证会发生什么？",
+    "choices": [
+      "任何数据都固定减少一半空间",
+      "CPU 消耗必定更低",
+      "压缩收益和额外编码解码成本需要按数据与负载评估"
+    ],
+    "answer": 2,
+    "explanation": "重复数据更可能有较好压缩率；压缩方式、数据内容和 CPU/I/O 负载决定收益，不能假定固定比例。",
+    "difficulty": "基础",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/innodb-compression.html"
+  },
+  {
+    "id": "gc-root-path",
+    "topic": "编程语言运行机制",
+    "prompt": "根引用指向 A，A 又引用 B。B 没有单独根引用。在追踪式GC教学模型中 B 会怎样？",
+    "choices": [
+      "仍可通过 A 到达，因此保留",
+      "一定立即被清扫",
+      "只有给 B 分配公网 IP 才能保留"
+    ],
+    "answer": 0,
+    "explanation": "追踪从根出发沿引用边访问对象。没有直接根引用不等于不可达，只要路径仍存在就保留。",
+    "difficulty": "基础",
+    "source": "https://docs.oracle.com/en/java/javase/21/gctuning/introduction-garbage-collection-tuning.html"
+  },
+  {
+    "id": "python-cycle",
+    "topic": "编程语言运行机制",
+    "prompt": "CPython 教学图中 C 与 D 相互引用，程序切断最后一条外部根引用。哪项正确？",
+    "choices": [
+      "两者引用计数可能仍非零，但循环收集器可发现这类不可达循环",
+      "计数必然都立刻变为零",
+      "循环引用一定永远不能回收"
+    ],
+    "answer": 0,
+    "explanation": "引用链内部维持计数，但两者从根不可达。CPython 除引用计数外还具有循环收集机制；实际释放时间受版本与对象属性影响。",
+    "difficulty": "进阶",
+    "source": "https://docs.python.org/3/library/gc.html"
   }
 ];

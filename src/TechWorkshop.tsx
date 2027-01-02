@@ -1,7 +1,12 @@
-import React,{lazy,Suspense} from 'react';
+import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {labGuides,type LabId} from './learningNavigation';
 import './tech-workshop.css';
 const modules={
+  'sql-execution':lazy(()=>import('./SqlExecutionLearningLab')),
+  'compression':lazy(()=>import('./CompressionLearningLab')),
+  'innodb-delete':lazy(()=>import('./InnoDBDeleteLearningLab')),
+  'jvm-gc':lazy(()=>import('./JvmGcLearningLab')),
+  'language-gc':lazy(()=>import('./LanguageGcLearningLab')),
   'cidr':lazy(()=>import('./CidrLearningLab')),
   'replication':lazy(()=>import('./ReplicationLearningLab')),
   'scheduling':lazy(()=>import('./SchedulingLearningLab')),
@@ -16,14 +21,19 @@ const modules={
   'practice':lazy(()=>import('./PracticeLearningLab')),
 };
 const groups=[
-{title:'01 · 网络与架构',ids:['cloud-3d','cidr','tcp-steps','load-balancing']},
-{title:'02 · 数据库',ids:['index-path','transaction','replication']},
-{title:'03 · 操作系统',ids:['memory','scheduling']},
-{title:'04 · 分布式系统',ids:['pod-control','mq-delivery']},
-{title:'05 · 回顾与检验',ids:['practice']},
+{id:'network',title:'网络与云架构',ids:['cloud-3d','cidr','tcp-steps','load-balancing']},
+{id:'dba',title:'DBA 数据库原理',ids:['sql-execution','index-path','transaction','replication','innodb-delete','compression']},
+{id:'os',title:'操作系统',ids:['memory','scheduling']},
+{id:'language',title:'编程语言运行机制',ids:['language-gc','jvm-gc']},
+{id:'distributed',title:'分布式系统',ids:['pod-control','mq-delivery']},
+{id:'review',title:'回顾与检验',ids:['practice']},
 ] as const;
 export default function TechWorkshop({id,choose,leave,restore,restoreName,glossaryQuery,selectedResource,pickResource}:{id?:LabId;selectedResource:string;pickResource:(id:string)=>void;glossaryQuery?:string;choose:(id:LabId)=>void;leave:()=>void;restore?:()=>void;restoreName:string}){
  const key=(id&&Object.prototype.hasOwnProperty.call(modules,id)?id:'tcp-steps') as keyof typeof modules;
  const Lab=modules[key],ArchitectureLab=modules['cloud-3d'];
- return <><section className="panel tech-workshop-index" id="tech-directory"><span className="eyebrow">TECH WORKSHOP</span><h1>动手拆解技术原理</h1><p>先观察图，再猜结果，最后改变条件验证。每次只展开一个主题，切换主题会重置本次实验。</p><div className="tech-groups" aria-label="技术原理实验目录">{groups.map(g=><div className="tech-group" key={g.title}><h3>{g.title}</h3><div className="tech-group-items">{g.ids.map(id=>{const l=labGuides.find(l=>l.id===id)!;return <button key={id} data-tech-topic={id} aria-pressed={key===id} onClick={()=>choose(id)}><b>{key===id?'● ':''}{l.title}</b><small>{l.tag}</small></button>})}</div></div>)}</div><div className="pills"><button onClick={leave}>← 学习路径</button>{restore&&<button data-return-resource onClick={restore}>← 返回 {restoreName}</button>}</div></section><div className="lab-context tech-context"><button data-tech-index onClick={()=>document.getElementById('tech-directory')?.scrollIntoView({block:'start'})}>↑ 实验目录</button>{restore&&<button onClick={restore}>← 返回 {restoreName}</button>}</div><div key={key} id={'lab-'+key} className="tech-display" data-tech-panel={key} tabIndex={-1}><Suspense fallback={<p role="status">正在加载实验…</p>}>{key==='practice'?<modules.practice initialTab={restore?'glossary':'practice'} defaultGlossaryQuery={glossaryQuery}/>:key==='cloud-3d'?<ArchitectureLab selected={selectedResource} onPick={pickResource}/>:<Lab/>}</Suspense></div></>;
+ const activeGroup=groups.find(g=>(g.ids as readonly string[]).includes(key))||groups[0];
+ const [groupId,setGroupId]=useState<string>(activeGroup.id);
+ useEffect(()=>{setGroupId(activeGroup.id)},[activeGroup.id]);
+ const group=groups.find(g=>g.id===groupId)||activeGroup;
+ return <><section className="panel tech-workshop-index" id="tech-directory"><span className="eyebrow">TECH WORKSHOP</span><h1>动手拆解技术原理</h1><p>先观察图，再猜结果，最后改变条件验证。每次只展开一个主题，切换主题会重置本次实验。</p><div className="tech-category-tabs" aria-label="技术课程分类">{groups.map(g=><button key={g.id} data-tech-group={g.id} data-tech-members={g.ids.join(",")} aria-pressed={group.id===g.id} onClick={()=>setGroupId(g.id)}><b>{g.title}</b><small>{g.ids.length} 个实验</small></button>)}</div><div className="tech-group" aria-label={group.title+'实验目录'}><h3>{group.title} · 选择实验</h3><div className="tech-group-items">{group.ids.map(id=>{const l=labGuides.find(l=>l.id===id)!;return <button key={id} data-tech-topic={id} aria-pressed={key===id} onClick={()=>choose(id)}><b>{key===id?'● ':''}{l.title}</b><small>{l.tag}</small></button>})}</div></div><p className="tech-active-label">当前实验：{labGuides.find(l=>l.id===key)?.title}</p><div className="pills"><button onClick={leave}>← 学习路径</button>{restore&&<button data-return-resource onClick={restore}>← 返回 {restoreName}</button>}</div></section><div className="lab-context tech-context"><button data-tech-index onClick={()=>document.getElementById('tech-directory')?.scrollIntoView({block:'start'})}>↑ 实验目录</button>{restore&&<button onClick={restore}>← 返回 {restoreName}</button>}</div><div key={key} id={'lab-'+key} className="tech-display" data-tech-panel={key} tabIndex={-1}><Suspense fallback={<p role="status">正在加载实验…</p>}>{key==='practice'?<modules.practice initialTab={restore?'glossary':'practice'} defaultGlossaryQuery={glossaryQuery}/>:key==='cloud-3d'?<ArchitectureLab selected={selectedResource} onPick={pickResource}/>:<Lab/>}</Suspense></div></>;
 }

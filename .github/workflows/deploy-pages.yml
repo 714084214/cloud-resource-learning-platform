@@ -29,6 +29,11 @@ jobs:
         run: npm ci
       - name: Build
         run: npm run build
+      - name: Install Chinese fonts for visual regression
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match ':lang=zh-cn'
       - name: Exercise the built site in Chrome at 1440px, 720px and 390px
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/atlas-preview.log 2>&1 &
@@ -62,6 +67,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install Chinese fonts for visual regression
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          fc-match ':lang=zh-cn'
       - name: Check deployed website in Chrome
         run: |
           ARTIFACT_DIR=/tmp/atlas-live node scripts/browser-smoke.mjs https://714084214.github.io/cloud-resource-learning-platform/ || {

@@ -229,5 +229,68 @@ export const learningGlossary: GlossaryTerm[] = [
     "detail": "内核根据映射与权限判定能否处理，例如按需分配匿名页、写时复制；非法访问则可能通知进程错误。",
     "misconception": "缺页不一定意味着需要从磁盘读入数据，也不一定是 OOM。",
     "source": "https://docs.kernel.org/mm/page_tables.html"
+  },
+  {
+    "id": "execution-plan",
+    "term": "执行计划 / EXPLAIN",
+    "topic": "数据库索引与事务",
+    "brief": "数据库执行 SQL 时采用的访问与处理步骤。",
+    "detail": "优化器根据统计信息、可用索引、谓词及成本模型选择计划。普通 EXPLAIN 常用于查看计划和估计；实际执行分析的命令可能真的执行语句，须分清产品与语句类型。",
+    "misconception": "有索引不代表必然使用索引，估计成本也不是实际毫秒数。",
+    "source": "https://www.postgresql.org/docs/16/using-explain.html"
+  },
+  {
+    "id": "inno-purge",
+    "term": "InnoDB Purge",
+    "topic": "数据库索引与事务",
+    "brief": "清理不再被活跃读视图需要的旧历史与已删除记录。",
+    "detail": "DELETE 提交后，新视图不再读取对应记录；旧一致性读可能仍依赖历史版本。Purge 等待相关历史不再需要，释放内部可复用空间。",
+    "misconception": "Purge 不等于文件系统空间马上减少；不能手工删除 undo 文件。",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/innodb-purge-configuration.html"
+  },
+  {
+    "id": "undo-log",
+    "term": "Undo Log",
+    "topic": "数据库索引与事务",
+    "brief": "记录撤销修改和构造一致性读旧版本所需的信息。",
+    "detail": "事务回滚或其他读视图读取旧版本时可能利用 undo。旧版本仍被需要时，历史保留会持续；实际 undo 表空间清理与回收还有独立机制。",
+    "misconception": "Undo 不是 redo，也不是用于复制的 binlog。",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/innodb-undo-logs.html"
+  },
+  {
+    "id": "binary-log",
+    "term": "MySQL Binlog",
+    "topic": "WAL 与空间",
+    "brief": "服务端保存数据库变更事件的二进制日志。",
+    "detail": "启用时，可用于复制或从备份恢复到某个时间点。清理应评估所有副本消费位置、恢复所需时段与保留政策，再使用数据库支持的方式。",
+    "misconception": "不能用二进制日志冒充 InnoDB 崩溃恢复 redo；删除文件也可能破坏恢复或复制。",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/binary-log.html"
+  },
+  {
+    "id": "lossless-compression",
+    "term": "无损压缩",
+    "topic": "WAL 与空间",
+    "brief": "减少表示数据所需的字节，同时能够完全还原原始数据。",
+    "detail": "压缩利用重复信息或统计规律。数据库具体压缩方案依引擎；减少 I/O 和存储的收益要与编码解码 CPU、页布局及工作负载一并评估。",
+    "misconception": "压缩比例不是固定值，已压缩或随机数据可能收益很小，甚至出现额外开销。",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/innodb-compression.html"
+  },
+  {
+    "id": "gc-roots",
+    "term": "GC Roots / 可达性",
+    "topic": "编程语言运行机制",
+    "brief": "追踪式 GC 从根引用出发判断对象是否仍可达。",
+    "detail": "对象可从根沿引用链访问时，追踪式模型会保留。断开最后一条根路径后才具备回收条件，实际时间与收集器、线程和配置有关。",
+    "misconception": "对象不可达并不保证立即回收，也不保证进程 RSS 立即下降。",
+    "source": "https://docs.oracle.com/en/java/javase/21/gctuning/introduction-garbage-collection-tuning.html"
+  },
+  {
+    "id": "reference-count",
+    "term": "引用计数与循环引用",
+    "topic": "编程语言运行机制",
+    "brief": "引用计数记录对象当前被引用的情况，循环可让计数一直非零。",
+    "detail": "CPython 通常以引用计数管理对象，并辅以循环收集器发现特定不可达循环。其他 Python 实现和不同构建可有差异。",
+    "misconception": "互相引用但根不可达的对象不一定永久泄漏，不能把计数等同所有语言的回收策略。",
+    "source": "https://docs.python.org/3/library/gc.html"
   }
 ];

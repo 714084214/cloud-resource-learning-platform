@@ -1,4 +1,9 @@
 export const labGuides=[
+{id:'sql-execution',mode:'tech',title:'一条 SQL 如何执行？',tag:'解析 / 优化 / 执行计划',resources:['rds','app']},
+{id:'innodb-delete',mode:'tech',title:'InnoDB 删除与空间复用',tag:'undo / redo / purge / binlog',resources:['rds','disk','backup']},
+{id:'compression',mode:'tech',title:'数据压缩原理',tag:'编码 / 字典 / 字节数',resources:['rds','redis','disk','obs','backup','file']},
+{id:'jvm-gc',mode:'tech',title:'JVM 垃圾回收',tag:'对象引用 / GC Roots / 回收',resources:['app','ecs1','ecs2','container','k8s']},
+{id:'language-gc',mode:'tech',title:'不同语言如何管理内存？',tag:'CPython 引用计数 / Go 追踪回收',resources:['app','ecs1','ecs2','container']},
 {id:'cidr',mode:'tech',title:'IP 网段与 CIDR',tag:'掩码 / 子网 / 路由匹配',resources:['vpc','subnet','route','sg','acl','nat','eip']},
 {id:'replication',mode:'tech',title:'数据库复制与切换',tag:'复制延迟 / WAL / 主备',resources:['rds','backup','disk']},
 {id:'scheduling',mode:'tech',title:'CPU 调度与等待',tag:'FCFS / RR / 时间片',resources:['ecs1','ecs2','container','app','k8s']},
@@ -23,4 +28,4 @@ export const labGuides=[
 {id:'redis-dict',mode:'observe',title:'Redis 查找与删除',tag:'哈希 / 碰撞 / 字典 entry',resources:['redis','app']},
 ] as const;
 export type LabId=typeof labGuides[number]['id'];
-export const searchAliases:Record<string,string>={rds:'mysql postgresql pg oracle 关系数据库 数据库 事务 sql',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq'};
+export const searchAliases:Record<string,string>={rds:'mysql postgresql pg oracle 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq'};
