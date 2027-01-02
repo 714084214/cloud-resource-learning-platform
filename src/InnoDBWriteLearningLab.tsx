@@ -33,7 +33,7 @@ const buttons:{id:Action;label:string;hint:string}[]=[{id:'update',label:'事务
 export default function InnoDBWriteLearningLab(){
  const [s,setS]=useState<State>(initial),[prediction,setPrediction]=useState('');
  const crashed=s.phase==='crashed',recovered=s.phase==='recovered';
- const choose=(a:Action)=>{const n=transition(s,a);setS(n);};
+ const choose=(a:Action)=>setS(previous=>transition(previous,a));
  const expected=s.outcome==='committed'?'120':'100';
  return <section className="inno-write-lab" data-testid="innodb-write-learning-lab" aria-label="InnoDB 事务写入与恢复实验">
  <p className="inno-write-lab-tag">数据库原理 / MySQL 8.4 · InnoDB</p><h3>UPDATE 已写下去了吗？COMMIT 成功后为何还能有脏页？</h3><p>虚构单笔事务，余额 100 → 120。可在不同阶段模拟崩溃、恢复，并观察 redo、undo 和 binlog 的职责分离。</p>
