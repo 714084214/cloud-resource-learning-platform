@@ -1,0 +1,1859 @@
+{
+  "waf": {
+    "title": "WAF 如何判断是否转发 HTTP 请求？",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "浏览器",
+        "kind": "user",
+        "x": 13,
+        "y": 36
+      },
+      {
+        "id": "waf",
+        "label": "WAF",
+        "kind": "security",
+        "x": 50,
+        "y": 36
+      },
+      {
+        "id": "app",
+        "label": "源站应用",
+        "kind": "compute",
+        "x": 87,
+        "y": 36
+      },
+      {
+        "id": "rules",
+        "label": "防护规则",
+        "kind": "config",
+        "x": 50,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "allow",
+        "label": "正常请求放行",
+        "frames": [
+          {
+            "title": "入口收到请求",
+            "caption": "此例 WAF 部署在源站前，能读取 HTTP 路径与请求内容。",
+            "active": [
+              "client",
+              "waf"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "waf",
+                "label": "GET 图片",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "发送",
+              "waf": "待检查",
+              "app": "未访问",
+              "rules": "已配置"
+            }
+          },
+          {
+            "title": "按规则评估",
+            "caption": "规则匹配和优先级决定动作，此次未命中拦截。",
+            "active": [
+              "waf",
+              "rules"
+            ],
+            "signals": [
+              {
+                "from": "waf",
+                "to": "rules",
+                "label": "匹配条件",
+                "kind": "check"
+              },
+              {
+                "from": "rules",
+                "to": "waf",
+                "label": "允许",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "发送",
+              "waf": "允许",
+              "app": "未访问",
+              "rules": "无拦截命中"
+            }
+          },
+          {
+            "title": "转给源站",
+            "caption": "正常请求经策略允许，才访问后端应用。",
+            "active": [
+              "waf",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "waf",
+                "to": "app",
+                "label": "转发",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "发送",
+              "waf": "已放行",
+              "app": "处理请求",
+              "rules": "无拦截命中"
+            },
+            "metric": {
+              "name": "示意放行请求数",
+              "value": "1",
+              "unit": "次",
+              "meaning": "该例中发生一次放行"
+            }
+          }
+        ]
+      },
+      {
+        "id": "block",
+        "label": "策略阻止请求",
+        "frames": [
+          {
+            "title": "收到待评估请求",
+            "caption": "虚构请求命中一条禁止访问的业务路径。",
+            "active": [
+              "client",
+              "waf"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "waf",
+                "label": "HTTP 请求",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "发送",
+              "waf": "待检查",
+              "app": "未访问",
+              "rules": "已配置"
+            }
+          },
+          {
+            "title": "规则命中",
+            "caption": "WAF 按本示例规则选择拦截，而不是把请求传给源站。",
+            "active": [
+              "waf",
+              "rules"
+            ],
+            "signals": [
+              {
+                "from": "waf",
+                "to": "rules",
+                "label": "匹配路径",
+                "kind": "check"
+              },
+              {
+                "from": "rules",
+                "to": "waf",
+                "label": "拦截",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "发送",
+              "waf": "拒绝",
+              "app": "未访问",
+              "rules": "命中阻止规则"
+            }
+          },
+          {
+            "title": "返回拒绝响应",
+            "caption": "示例返回 403。真实产品也可配置其他响应；需区分误拦截和业务拒绝。",
+            "active": [
+              "waf",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "waf",
+                "to": "client",
+                "label": "403",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "client": "收到拒绝",
+              "waf": "已拦截",
+              "app": "未访问",
+              "rules": "命中阻止规则"
+            },
+            "metric": {
+              "name": "示意拦截请求数",
+              "value": "1",
+              "unit": "次",
+              "meaning": "记录一次策略阻止，不等同攻击次数"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "firewall",
+      "left": "WAF：检查 HTTP 请求内容与应用访问规则。",
+      "right": "网络防火墙：在网络边界检查流量并执行网络策略，部分产品有深层检测。",
+      "decision": "看要限制的是 Web 内容还是网络流量可达性。"
+    },
+    "source": "https://docs.aws.amazon.com/waf/latest/developerguide/what-is-aws-waf.html"
+  },
+  "iam": {
+    "title": "身份有效为什么操作仍可能被拒绝？",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "请求身份",
+        "kind": "user",
+        "x": 13,
+        "y": 34
+      },
+      {
+        "id": "auth",
+        "label": "身份验证",
+        "kind": "security",
+        "x": 50,
+        "y": 34
+      },
+      {
+        "id": "api",
+        "label": "云资源 API",
+        "kind": "compute",
+        "x": 87,
+        "y": 34
+      },
+      {
+        "id": "policy",
+        "label": "权限策略",
+        "kind": "config",
+        "x": 50,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "allowed",
+        "label": "授权访问",
+        "frames": [
+          {
+            "title": "确认身份",
+            "caption": "服务核验凭据后识别调用者角色。",
+            "active": [
+              "client",
+              "auth"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "auth",
+                "label": "凭据",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "角色 A",
+              "auth": "身份有效",
+              "api": "等待",
+              "policy": "限定权限"
+            }
+          },
+          {
+            "title": "对具体操作授权",
+            "caption": "角色 A 请求读取示例资源；策略允许该动作及目标。",
+            "active": [
+              "api",
+              "policy"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "policy",
+                "label": "评估读权限",
+                "kind": "check"
+              },
+              {
+                "from": "policy",
+                "to": "api",
+                "label": "允许",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "角色 A",
+              "auth": "已认证",
+              "api": "通过授权",
+              "policy": "允许读取"
+            }
+          },
+          {
+            "title": "执行并返回",
+            "caption": "只有授权通过才执行读取资源动作。",
+            "active": [
+              "api",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "client",
+                "label": "读取结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "收到结果",
+              "auth": "已认证",
+              "api": "执行成功",
+              "policy": "允许读取"
+            }
+          }
+        ]
+      },
+      {
+        "id": "denied",
+        "label": "认证成功但授权失败",
+        "frames": [
+          {
+            "title": "确认身份",
+            "caption": "同一身份凭据仍然有效。",
+            "active": [
+              "client",
+              "auth"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "auth",
+                "label": "凭据",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "角色 A",
+              "auth": "身份有效",
+              "api": "等待",
+              "policy": "只读权限"
+            }
+          },
+          {
+            "title": "检查写权限",
+            "caption": "此次请求是修改资源的动作，未被允许。",
+            "active": [
+              "api",
+              "policy"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "policy",
+                "label": "评估写权限",
+                "kind": "check"
+              },
+              {
+                "from": "policy",
+                "to": "api",
+                "label": "不允许",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "角色 A",
+              "auth": "身份有效",
+              "api": "未授权",
+              "policy": "无写权限"
+            }
+          },
+          {
+            "title": "拒绝操作",
+            "caption": "返回权限错误，资源不发生修改。检查实际主体、目标、动作及适用策略。",
+            "active": [
+              "api",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "api",
+                "to": "client",
+                "label": "权限不足",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "client": "收到拒绝",
+              "auth": "身份有效",
+              "api": "未执行",
+              "policy": "无写权限"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "sg",
+      "left": "IAM：按主体、动作和资源授权。",
+      "right": "安全组：按地址、协议和端口等网络条件控制访问。",
+      "decision": "登录成功不代表有权限；网络能连通也不代表 API 可被授权调用。"
+    },
+    "source": "https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html"
+  },
+  "kms": {
+    "title": "信封加密：数据密钥与密钥管理分别做什么？",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用",
+        "kind": "compute",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "kms",
+        "label": "KMS",
+        "kind": "security",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "store",
+        "label": "对象存储",
+        "kind": "storage",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "policy",
+        "label": "密钥权限",
+        "kind": "config",
+        "x": 50,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "encrypt",
+        "label": "加密并保存",
+        "frames": [
+          {
+            "title": "获取被保护的数据密钥",
+            "caption": "应用携带有效授权向 KMS 请求数据密钥。在常见信封加密模型中，获得明文数据密钥及受 KMS 密钥保护的密钥数据。",
+            "active": [
+              "app",
+              "kms",
+              "policy"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "kms",
+                "label": "请求数据密钥",
+                "kind": "control"
+              },
+              {
+                "from": "kms",
+                "to": "policy",
+                "label": "核验权限",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "app": "待获取",
+              "kms": "管理主密钥",
+              "store": "暂无对象",
+              "policy": "允许"
+            }
+          },
+          {
+            "title": "应用加密内容",
+            "caption": "KMS 返回示例数据密钥，应用用数据密钥加密正文，之后妥善处理明文密钥。",
+            "active": [
+              "kms",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "kms",
+                "to": "app",
+                "label": "数据密钥及密文副本",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "本地加密",
+              "kms": "主密钥留在服务内",
+              "store": "暂无对象",
+              "policy": "允许"
+            }
+          },
+          {
+            "title": "保存两份密文",
+            "caption": "对象内容密文与被保护的数据密钥一起保存，正文并非都上传给 KMS。",
+            "active": [
+              "app",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "store",
+                "label": "密文对象与密文密钥",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "完成",
+              "kms": "主密钥受管",
+              "store": "加密对象",
+              "policy": "允许"
+            }
+          }
+        ]
+      },
+      {
+        "id": "decrypt-denied",
+        "label": "密钥权限被拒绝",
+        "frames": [
+          {
+            "title": "读取密文及密文密钥",
+            "caption": "应用可以读取此前保存的对象内容，但读取密文不代表拥有解密权限。",
+            "active": [
+              "store",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "store",
+                "to": "app",
+                "label": "密文及密文密钥",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "仅有密文",
+              "kms": "待请求",
+              "store": "对象存在",
+              "policy": "无解密权限"
+            }
+          },
+          {
+            "title": "申请解封装",
+            "caption": "应用提交被保护的数据密钥，KMS 核验当前身份与权限。",
+            "active": [
+              "app",
+              "kms",
+              "policy"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "kms",
+                "label": "解密密文密钥",
+                "kind": "control"
+              },
+              {
+                "from": "kms",
+                "to": "policy",
+                "label": "核验解密权限",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "app": "等待解密",
+              "kms": "拒绝操作",
+              "store": "对象存在",
+              "policy": "不允许"
+            }
+          },
+          {
+            "title": "无法解密正文",
+            "caption": "数据文件仍存在，但无明文数据密钥；不应擅自删除或重建主密钥。",
+            "active": [
+              "kms",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "kms",
+                "to": "app",
+                "label": "权限错误",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "app": "不能读取明文",
+              "kms": "拒绝",
+              "store": "密文保持",
+              "policy": "不允许"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "iam",
+      "left": "KMS：管理和保护密钥、受控执行密码操作。",
+      "right": "IAM：判断身份能执行哪些操作，可用于限制 KMS API。",
+      "decision": "要保护密文使用 KMS 的密钥机制；管理使用权限则依相应策略。"
+    },
+    "source": "https://docs.aws.amazon.com/kms/latest/developerguide/concepts.html"
+  },
+  "firewall": {
+    "title": "网络防火墙按路径和规则处理连接",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "客户端",
+        "kind": "user",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "fw",
+        "label": "防火墙",
+        "kind": "security",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "server",
+        "label": "内网服务",
+        "kind": "compute",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "rules",
+        "label": "网络规则",
+        "kind": "config",
+        "x": 50,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "pass",
+        "label": "允许连接",
+        "frames": [
+          {
+            "title": "流量经过检查边界",
+            "caption": "本例路由让客户端连接流量经过网络防火墙。",
+            "active": [
+              "client",
+              "fw"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "fw",
+                "label": "TCP 新连接",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "发起",
+              "fw": "待匹配",
+              "server": "监听",
+              "rules": "已配置"
+            }
+          },
+          {
+            "title": "判断可达策略",
+            "caption": "示例有状态策略允许目标地址及监听端口。",
+            "active": [
+              "fw",
+              "rules"
+            ],
+            "signals": [
+              {
+                "from": "fw",
+                "to": "rules",
+                "label": "检查五元组",
+                "kind": "check"
+              },
+              {
+                "from": "rules",
+                "to": "fw",
+                "label": "允许",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "发起",
+              "fw": "允许并记录连接",
+              "server": "监听",
+              "rules": "允许目标端口"
+            }
+          },
+          {
+            "title": "按规则通过",
+            "caption": "允许连接并跟踪状态。返回流量需符合具体防火墙策略及路径。",
+            "active": [
+              "fw",
+              "server"
+            ],
+            "signals": [
+              {
+                "from": "fw",
+                "to": "server",
+                "label": "允许流量",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "可继续握手",
+              "fw": "允许",
+              "server": "收到连接",
+              "rules": "允许目标端口"
+            }
+          }
+        ]
+      },
+      {
+        "id": "deny",
+        "label": "规则拒绝",
+        "frames": [
+          {
+            "title": "流量经过检查边界",
+            "caption": "此例客户端要连一个未授权的端口。",
+            "active": [
+              "client",
+              "fw"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "fw",
+                "label": "TCP 新连接",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "client": "发起",
+              "fw": "待匹配",
+              "server": "监听",
+              "rules": "已配置"
+            }
+          },
+          {
+            "title": "命中拒绝策略",
+            "caption": "按示例规则评估拒绝，不代表后端未监听。",
+            "active": [
+              "fw",
+              "rules"
+            ],
+            "signals": [
+              {
+                "from": "fw",
+                "to": "rules",
+                "label": "检查地址/端口",
+                "kind": "check"
+              },
+              {
+                "from": "rules",
+                "to": "fw",
+                "label": "拒绝",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "client": "发起",
+              "fw": "拒绝",
+              "server": "未收到",
+              "rules": "未允许此端口"
+            }
+          },
+          {
+            "title": "观察连接症状",
+            "caption": "本例静默丢弃导致超时；现实策略也可能显式拒绝。先看路由、防火墙日志和服务监听。",
+            "active": [
+              "client",
+              "fw"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "fw",
+                "label": "连接无法通过",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "client": "等待超时",
+              "fw": "丢弃",
+              "server": "未收到",
+              "rules": "未允许此端口"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "waf",
+      "left": "防火墙：根据网络流量及状态策略决定是否允许连接。",
+      "right": "WAF：侧重可见 HTTP 请求的路径、方法等应用规则。",
+      "decision": "先定位连通性问题还是应用层规则拒绝。"
+    },
+    "source": "https://docs.aws.amazon.com/network-firewall/latest/developerguide/what-is-aws-network-firewall.html"
+  },
+  "cloudmon": {
+    "title": "云监控如何把资源体征变成可查询的趋势？",
+    "nodes": [
+      {
+        "id": "vm",
+        "label": "云实例",
+        "kind": "compute",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "collect",
+        "label": "云监控采集",
+        "kind": "ops",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "store",
+        "label": "指标库",
+        "kind": "data",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "view",
+        "label": "监控查询",
+        "kind": "ops",
+        "x": 87,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "持续采集",
+        "frames": [
+          {
+            "title": "实例产生监控数据",
+            "caption": "虚构实例 CPU 产生多个采样值。监控是旁路，不转发业务请求。",
+            "active": [
+              "vm",
+              "collect"
+            ],
+            "signals": [
+              {
+                "from": "vm",
+                "to": "collect",
+                "label": "CPU 样本",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vm": "运行",
+              "collect": "采样中",
+              "store": "待写入",
+              "view": "等待"
+            }
+          },
+          {
+            "title": "保存带维度样本",
+            "caption": "按实例标识、时间与指标名保存，例如同一分钟 CPU 30%、40%、50%。",
+            "active": [
+              "collect",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "collect",
+                "to": "store",
+                "label": "带维度的样本",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vm": "运行",
+              "collect": "上报完成",
+              "store": "3 个样本",
+              "view": "等待"
+            }
+          },
+          {
+            "title": "查询统计趋势",
+            "caption": "查询本例采样平均为 40%；聚合周期与统计方式会改变结果。",
+            "active": [
+              "view",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "view",
+                "to": "store",
+                "label": "平均值查询",
+                "kind": "control"
+              },
+              {
+                "from": "store",
+                "to": "view",
+                "label": "40%",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vm": "运行",
+              "collect": "上报完成",
+              "store": "可查询",
+              "view": "显示趋势"
+            },
+            "metric": {
+              "name": "示例 CPU 平均值",
+              "value": "40",
+              "unit": "%",
+              "meaning": "三个等权重样本的平均，仅示例"
+            }
+          }
+        ]
+      },
+      {
+        "id": "missing",
+        "label": "采集链路缺失",
+        "frames": [
+          {
+            "title": "实例仍可能运行",
+            "caption": "模拟实例采集或上报路径中断。无数据不代表 CPU 为零。",
+            "active": [
+              "vm",
+              "collect"
+            ],
+            "signals": [
+              {
+                "from": "vm",
+                "to": "collect",
+                "label": "样本未到",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "vm": "业务状态待确认",
+              "collect": "收不到样本",
+              "store": "旧样本",
+              "view": "等待"
+            }
+          },
+          {
+            "title": "时间窗口没有新样本",
+            "caption": "指标库中本时间段无样本，之前数据仍可能存在。",
+            "active": [
+              "collect",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "collect",
+                "to": "store",
+                "label": "未上报",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "vm": "业务状态待确认",
+              "collect": "断流",
+              "store": "当前窗口缺失",
+              "view": "等待"
+            }
+          },
+          {
+            "title": "查询返回空",
+            "caption": "查看维度、时间范围、采集状态及资源状态，不能把缺失直接解释为零。",
+            "active": [
+              "view",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "view",
+                "to": "store",
+                "label": "查询当前窗口",
+                "kind": "control"
+              },
+              {
+                "from": "store",
+                "to": "view",
+                "label": "无样本",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "vm": "业务状态待确认",
+              "collect": "断流",
+              "store": "当前窗口缺失",
+              "view": "无数据"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "prom",
+      "left": "云监控：云服务通常自带资源维度和部分指标。",
+      "right": "Prometheus：可配置抓取应用或 Exporter 的指标并存储查询。",
+      "decision": "先确认云原生指标是否满足需求，再判断是否另建应用指标采集。"
+    },
+    "source": "https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/cloudwatch_concepts.html"
+  },
+  "prom": {
+    "title": "Prometheus 的抓取、时间序列与业务链路",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用 / Exporter",
+        "kind": "compute",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "prom",
+        "label": "Prometheus",
+        "kind": "ops",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "tsdb",
+        "label": "本地 TSDB",
+        "kind": "data",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "view",
+        "label": "查询客户端",
+        "kind": "ops",
+        "x": 87,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "scrape",
+        "label": "抓取成功",
+        "frames": [
+          {
+            "title": "暴露指标端点",
+            "caption": "应用或 Exporter 暴露指标；不是每一个业务请求都必须经过采集器。",
+            "active": [
+              "app"
+            ],
+            "signals": [],
+            "states": {
+              "app": "/metrics 可读",
+              "prom": "等待抓取周期",
+              "tsdb": "已有历史",
+              "view": "等待"
+            }
+          },
+          {
+            "title": "周期抓取",
+            "caption": "Prometheus 发起抓取并收到样本，记录目标 up=1。",
+            "active": [
+              "prom",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "prom",
+                "to": "app",
+                "label": "GET /metrics",
+                "kind": "check"
+              },
+              {
+                "from": "app",
+                "to": "prom",
+                "label": "指标样本",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "返回样本",
+              "prom": "成功抓取",
+              "tsdb": "已有历史",
+              "view": "等待"
+            },
+            "metric": {
+              "name": "up（本目标）",
+              "value": "1",
+              "unit": "0/1",
+              "meaning": "抓取成功，不代表业务完全健康"
+            }
+          },
+          {
+            "title": "存入时间序列并供查询",
+            "caption": "标签与时间戳用于区分样本，查询端选择相应标签及时间范围读取。",
+            "active": [
+              "prom",
+              "tsdb",
+              "view"
+            ],
+            "signals": [
+              {
+                "from": "prom",
+                "to": "tsdb",
+                "label": "存储样本",
+                "kind": "data"
+              },
+              {
+                "from": "view",
+                "to": "prom",
+                "label": "PromQL 查询",
+                "kind": "control"
+              },
+              {
+                "from": "prom",
+                "to": "view",
+                "label": "查询结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "返回样本",
+              "prom": "可查询",
+              "tsdb": "带标签样本",
+              "view": "显示曲线"
+            }
+          }
+        ]
+      },
+      {
+        "id": "scrape-fail",
+        "label": "抓取失败",
+        "frames": [
+          {
+            "title": "等待抓取",
+            "caption": "目标可能仍处理业务，但指标端点不可达或响应失败。",
+            "active": [
+              "app"
+            ],
+            "signals": [],
+            "states": {
+              "app": "指标端点异常",
+              "prom": "等待",
+              "tsdb": "历史样本",
+              "view": "等待"
+            }
+          },
+          {
+            "title": "抓取失败",
+            "caption": "Prometheus 连接未能成功获取指标，目标 up=0。",
+            "active": [
+              "prom",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "prom",
+                "to": "app",
+                "label": "抓取失败",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "app": "未返回样本",
+              "prom": "抓取失败",
+              "tsdb": "历史样本",
+              "view": "等待"
+            },
+            "metric": {
+              "name": "up（本目标）",
+              "value": "0",
+              "unit": "0/1",
+              "meaning": "此轮抓取失败，不证明整个业务宕机"
+            }
+          },
+          {
+            "title": "排查当前目标",
+            "caption": "可查询 up 和历史指标；先检查目标发现、端点、网络或超时，再看业务监控。",
+            "active": [
+              "view",
+              "prom",
+              "tsdb"
+            ],
+            "signals": [
+              {
+                "from": "view",
+                "to": "prom",
+                "label": "查询 up 与历史",
+                "kind": "control"
+              },
+              {
+                "from": "prom",
+                "to": "view",
+                "label": "up=0",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "未返回样本",
+              "prom": "记录失败",
+              "tsdb": "历史与 up 状态",
+              "view": "显示抓取失败"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "grafana",
+      "left": "Prometheus：抓取时间序列指标、存储并查询。",
+      "right": "Grafana：配置数据源并发起查询，组织面板展示。",
+      "decision": "指标没有采集时先查抓取，不要只刷新图表。"
+    },
+    "source": "https://prometheus.io/docs/prometheus/latest/configuration/configuration/"
+  },
+  "grafana": {
+    "title": "Grafana 怎样把存储里的指标显示为曲线？",
+    "nodes": [
+      {
+        "id": "user",
+        "label": "查看者",
+        "kind": "user",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "grafana",
+        "label": "Grafana",
+        "kind": "ops",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "source",
+        "label": "指标数据源",
+        "kind": "data",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "panel",
+        "label": "图表面板",
+        "kind": "ops",
+        "x": 50,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "query",
+        "label": "查询并展示",
+        "frames": [
+          {
+            "title": "选择实例与时间",
+            "caption": "查看者选择虚构实例 A、最近五分钟。",
+            "active": [
+              "user",
+              "grafana"
+            ],
+            "signals": [
+              {
+                "from": "user",
+                "to": "grafana",
+                "label": "筛选与时间",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "user": "选实例 A",
+              "grafana": "装配查询",
+              "source": "已有样本",
+              "panel": "待刷新"
+            }
+          },
+          {
+            "title": "数据源执行查询",
+            "caption": "Grafana 将筛选条件作为查询参数发给配置的数据源。",
+            "active": [
+              "grafana",
+              "source"
+            ],
+            "signals": [
+              {
+                "from": "grafana",
+                "to": "source",
+                "label": "PromQL 等",
+                "kind": "control"
+              },
+              {
+                "from": "source",
+                "to": "grafana",
+                "label": "时间序列",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "user": "选实例 A",
+              "grafana": "收到数值",
+              "source": "返回实例 A",
+              "panel": "待刷新"
+            }
+          },
+          {
+            "title": "渲染图表",
+            "caption": "面板根据返回数据、单位及显示设置描绘曲线。",
+            "active": [
+              "grafana",
+              "panel"
+            ],
+            "signals": [
+              {
+                "from": "grafana",
+                "to": "panel",
+                "label": "序列与显示配置",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "user": "选实例 A",
+              "grafana": "查询成功",
+              "source": "返回实例 A",
+              "panel": "曲线显示"
+            }
+          }
+        ]
+      },
+      {
+        "id": "empty",
+        "label": "查询为空",
+        "frames": [
+          {
+            "title": "切换变量",
+            "caption": "当前选择了并不存在的虚构实例 C。数据源可能正常。",
+            "active": [
+              "user",
+              "grafana"
+            ],
+            "signals": [
+              {
+                "from": "user",
+                "to": "grafana",
+                "label": "选实例 C",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "user": "选实例 C",
+              "grafana": "装配查询",
+              "source": "实例 A 有数据",
+              "panel": "待刷新"
+            }
+          },
+          {
+            "title": "查询返回空",
+            "caption": "过滤条件没有匹配时间序列，成功响应不等于有可展示数据。",
+            "active": [
+              "grafana",
+              "source"
+            ],
+            "signals": [
+              {
+                "from": "grafana",
+                "to": "source",
+                "label": "筛选实例 C",
+                "kind": "control"
+              },
+              {
+                "from": "source",
+                "to": "grafana",
+                "label": "空结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "user": "选实例 C",
+              "grafana": "结果为空",
+              "source": "无匹配",
+              "panel": "待刷新"
+            }
+          },
+          {
+            "title": "解释无数据",
+            "caption": "面板显示无数据；先校对变量、时间范围、数据源及权限，不盲目补零。",
+            "active": [
+              "grafana",
+              "panel"
+            ],
+            "signals": [
+              {
+                "from": "grafana",
+                "to": "panel",
+                "label": "No data",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "user": "选实例 C",
+              "grafana": "待排查",
+              "source": "无匹配",
+              "panel": "无数据"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "prom",
+      "left": "Grafana：依赖数据源查询并可视化。",
+      "right": "Prometheus：负责抓取、存储、查询时间序列。",
+      "decision": "查不到数据时先区分查询条件与采集缺失。"
+    },
+    "source": "https://grafana.com/docs/grafana/latest/fundamentals/"
+  },
+  "logs": {
+    "title": "日志如何从应用流向集中检索？",
+    "nodes": [
+      {
+        "id": "app",
+        "label": "应用日志",
+        "kind": "compute",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "agent",
+        "label": "日志采集器",
+        "kind": "ops",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "store",
+        "label": "日志存储",
+        "kind": "storage",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "search",
+        "label": "检索界面",
+        "kind": "ops",
+        "x": 87,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "stream",
+        "label": "日志正常送达",
+        "frames": [
+          {
+            "title": "产生事件",
+            "caption": "虚构订单产生一条结构化事件，含时间、级别、trace_id；不记录业务秘密。",
+            "active": [
+              "app"
+            ],
+            "signals": [],
+            "states": {
+              "app": "事件 A",
+              "agent": "等待读取",
+              "store": "已有历史",
+              "search": "等待"
+            }
+          },
+          {
+            "title": "采集并传输",
+            "caption": "采集器读取日志、按配置处理并发给后端。",
+            "active": [
+              "app",
+              "agent",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "agent",
+                "label": "日志事件",
+                "kind": "data"
+              },
+              {
+                "from": "agent",
+                "to": "store",
+                "label": "解析后事件",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "事件 A",
+              "agent": "送达成功",
+              "store": "包含事件 A",
+              "search": "等待"
+            }
+          },
+          {
+            "title": "按标识和时间检索",
+            "caption": "检索端根据 trace_id 和时间范围查询相关记录。",
+            "active": [
+              "search",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "search",
+                "to": "store",
+                "label": "trace_id + 时间",
+                "kind": "control"
+              },
+              {
+                "from": "store",
+                "to": "search",
+                "label": "事件 A",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "事件 A",
+              "agent": "送达成功",
+              "store": "返回记录",
+              "search": "定位事件 A"
+            }
+          }
+        ]
+      },
+      {
+        "id": "missing",
+        "label": "日志传输延迟",
+        "frames": [
+          {
+            "title": "应用已输出事件",
+            "caption": "应用产生事件 B，本例采集器到后端网络暂时不可用。",
+            "active": [
+              "app",
+              "agent"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "agent",
+                "label": "日志事件 B",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "事件 B 已输出",
+              "agent": "缓冲中",
+              "store": "仅旧事件",
+              "search": "等待"
+            }
+          },
+          {
+            "title": "传输未完成",
+            "caption": "采集器无法送达日志。真实系统能否保留取决于缓冲、重试、容量和配置。",
+            "active": [
+              "agent",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "agent",
+                "to": "store",
+                "label": "传输失败",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "app": "事件 B 已输出",
+              "agent": "待重试",
+              "store": "尚无 B",
+              "search": "等待"
+            }
+          },
+          {
+            "title": "搜索暂无记录",
+            "caption": "检索没有 B 不代表 B 未发生。先查源文件、采集器和接收端状态。",
+            "active": [
+              "search",
+              "store"
+            ],
+            "signals": [
+              {
+                "from": "search",
+                "to": "store",
+                "label": "检索 B",
+                "kind": "control"
+              },
+              {
+                "from": "store",
+                "to": "search",
+                "label": "暂无匹配",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "事件 B 已输出",
+              "agent": "待重试",
+              "store": "尚无 B",
+              "search": "查不到 B"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "prom",
+      "left": "日志：事件详细记录，用于按时间与请求标识检索。",
+      "right": "Prometheus：数值时间序列采集和聚合。",
+      "decision": "通过指标发现异常范围，再以日志寻找具体错误事件。"
+    },
+    "source": "https://grafana.com/docs/loki/latest/get-started/"
+  },
+  "alerts": {
+    "title": "告警何时进入 Pending、Firing 和恢复？",
+    "nodes": [
+      {
+        "id": "metric",
+        "label": "指标库",
+        "kind": "data",
+        "x": 13,
+        "y": 35
+      },
+      {
+        "id": "rule",
+        "label": "告警规则",
+        "kind": "ops",
+        "x": 50,
+        "y": 35
+      },
+      {
+        "id": "notify",
+        "label": "通知组件",
+        "kind": "ops",
+        "x": 87,
+        "y": 35
+      },
+      {
+        "id": "owner",
+        "label": "值班人员",
+        "kind": "user",
+        "x": 87,
+        "y": 80
+      }
+    ],
+    "variants": [
+      {
+        "id": "recovery",
+        "label": "持续超阈值后恢复",
+        "frames": [
+          {
+            "title": "第 N 次评估条件为真",
+            "caption": "示例正常基线约 30%，设 CPU>70% 持续两分钟触发。此刻首次超过阈值。",
+            "active": [
+              "metric",
+              "rule"
+            ],
+            "signals": [
+              {
+                "from": "rule",
+                "to": "metric",
+                "label": "查询 CPU",
+                "kind": "check"
+              },
+              {
+                "from": "metric",
+                "to": "rule",
+                "label": "80%",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "metric": "80%",
+              "rule": "Pending 0/2 分钟",
+              "notify": "未发送",
+              "owner": "未通知"
+            },
+            "metric": {
+              "name": "示例 CPU",
+              "value": "80",
+              "unit": "%",
+              "meaning": "首次超阈值"
+            }
+          },
+          {
+            "title": "持续达到时长",
+            "caption": "后续评估持续满足表达式，满两分钟，规则进入 Firing。",
+            "active": [
+              "metric",
+              "rule"
+            ],
+            "signals": [
+              {
+                "from": "metric",
+                "to": "rule",
+                "label": "82%",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "metric": "82%",
+              "rule": "Firing",
+              "notify": "待处理",
+              "owner": "未通知"
+            },
+            "metric": {
+              "name": "示例 CPU",
+              "value": "82",
+              "unit": "%",
+              "meaning": "本例持续两分钟"
+            }
+          },
+          {
+            "title": "通知组件处理",
+            "caption": "通知组件按照路由、分组和静默策略发送告警；Firing 不保证一定送达。",
+            "active": [
+              "rule",
+              "notify",
+              "owner"
+            ],
+            "signals": [
+              {
+                "from": "rule",
+                "to": "notify",
+                "label": "触发告警",
+                "kind": "control"
+              },
+              {
+                "from": "notify",
+                "to": "owner",
+                "label": "告警消息",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "metric": "82%",
+              "rule": "Firing",
+              "notify": "本例已送达",
+              "owner": "已收到"
+            }
+          },
+          {
+            "title": "表达式恢复",
+            "caption": "CPU 跌回阈值以下，示例规则恢复；通知组件可按配置发送恢复消息。",
+            "active": [
+              "metric",
+              "rule",
+              "notify"
+            ],
+            "signals": [
+              {
+                "from": "metric",
+                "to": "rule",
+                "label": "35%",
+                "kind": "data"
+              },
+              {
+                "from": "rule",
+                "to": "notify",
+                "label": "恢复状态",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "metric": "35%",
+              "rule": "Inactive",
+              "notify": "可发送恢复",
+              "owner": "核对业务是否恢复"
+            },
+            "metric": {
+              "name": "示例 CPU",
+              "value": "35",
+              "unit": "%",
+              "meaning": "规则条件已恢复"
+            }
+          }
+        ]
+      },
+      {
+        "id": "spike",
+        "label": "短时波动未触发",
+        "frames": [
+          {
+            "title": "采样短暂上升",
+            "caption": "CPU 突升到 80%，条件刚成立，规则进入 Pending。",
+            "active": [
+              "metric",
+              "rule"
+            ],
+            "signals": [
+              {
+                "from": "metric",
+                "to": "rule",
+                "label": "80%",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "metric": "80%",
+              "rule": "Pending 0/2 分钟",
+              "notify": "未发送",
+              "owner": "未通知"
+            }
+          },
+          {
+            "title": "未达到持续时间",
+            "caption": "一分钟后已跌到 55%，不再满足条件。",
+            "active": [
+              "metric",
+              "rule"
+            ],
+            "signals": [
+              {
+                "from": "metric",
+                "to": "rule",
+                "label": "55%",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "metric": "55%",
+              "rule": "Inactive",
+              "notify": "未发送",
+              "owner": "未通知"
+            }
+          },
+          {
+            "title": "不产生本例告警",
+            "caption": "此规则按持续时长过滤短波动；阈值和时长应依指标基线及业务目标而定。",
+            "active": [
+              "rule"
+            ],
+            "signals": [],
+            "states": {
+              "metric": "55%",
+              "rule": "Inactive",
+              "notify": "未发送",
+              "owner": "未通知"
+            },
+            "metric": {
+              "name": "示例告警数",
+              "value": "0",
+              "unit": "条",
+              "meaning": "本例未达到配置的持续时长"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "cloudmon",
+      "left": "告警系统：按条件评估状态，并经通知组件传递结果。",
+      "right": "云监控：采集并组织资源指标，可供告警使用。",
+      "decision": "指标变化、规则触发、通知送达与业务故障是不同环节。"
+    },
+    "source": "https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/"
+  }
+}
