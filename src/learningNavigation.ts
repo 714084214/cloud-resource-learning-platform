@@ -8,6 +8,7 @@ export const labGuides=[
 {id:'connection',mode:'observe',title:'连接数与连接池',tag:'使用率 / 等待 / 拒绝',resources:['rds','app','dds','cloudmon']},
 {id:'wal',mode:'observe',title:'WAL 与磁盘压力',tag:'归档 / 复制槽 / 可用空间',resources:['rds','backup','disk']},
 {id:'tablespace',mode:'observe',title:'删除数据后的空间回收',tag:'MVCC / VACUUM / 分支对照',resources:['rds','disk','backup']},
+{id:'redis-dict',mode:'observe',title:'Redis 查找与删除',tag:'哈希 / 碰撞 / 字典 entry',resources:['redis','app']},
 ] as const;
 export type LabId=typeof labGuides[number]['id'];
 export const searchAliases:Record<string,string>={rds:'mysql postgresql pg oracle 关系数据库 数据库 事务 sql',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq'};
