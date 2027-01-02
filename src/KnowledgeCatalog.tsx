@@ -86,7 +86,7 @@ function has(text:string,token:string){
 }
 export function findKnowledge(query:string,facet:Facet='all',index=knowledgeIndex):Match[]{
  const q=normalize(query)
- const tokens=[...new Set(q.split(/[\s,，;；、]+/).filter(Boolean))]
+ const tokens=[...new Set(q.split(/[\s,，;；、]+/).filter(t=>/[\p{L}\p{N}]/u.test(t)))]
  const filtered=index.filter(e=>facet==='all'||e.kind===facet)
  if(!tokens.length)return filtered.map(entry=>({entry,score:0,via:'title'}))
  return filtered.flatMap(entry=>{
@@ -129,7 +129,7 @@ export default function KnowledgeCatalog({onResource,onLab,onGlossary,initialQue
    else onGlossary(entry.title)
  }
  const showAll=(kind:Kind)=>setExpanded(prev=>prev.includes(kind)?prev.filter(k=>k!==kind):[...prev,kind])
- const obviousNotes=Object.entries(originNotes).filter(([id])=>normalize(query).includes(id)).map(([id,note])=><p key={id} className="kc-note">{note}</p>)
+ const obviousNotes=Object.entries(originNotes).filter(([id])=>normalize(query).includes(id)&&!labGuides.some(g=>normalize(g.id)===id||normalize(g.title).includes(id))).map(([id,note])=><p key={id} className="kc-note">{note}</p>)
  const recentEntries=recent.map(k=>knowledgeIndex.find(e=>e.key===k)!).filter(Boolean)
  return <section className={'kc-lab'+(compact?' kc-compact':'')} data-testid="kc-lab">
   <header className="kc-hero"><span className="kc-kicker">KNOWLEDGE ATLAS · 技术百科</span><h2>你想弄懂什么技术？</h2><p>统一搜索资源、动画实验与术语。结果来自本网站现有课程，点击即可直接学习。</p>
