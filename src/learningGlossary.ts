@@ -292,5 +292,59 @@ export const learningGlossary: GlossaryTerm[] = [
     "detail": "CPython 通常以引用计数管理对象，并辅以循环收集器发现特定不可达循环。其他 Python 实现和不同构建可有差异。",
     "misconception": "互相引用但根不可达的对象不一定永久泄漏，不能把计数等同所有语言的回收策略。",
     "source": "https://docs.python.org/3/library/gc.html"
+  },
+  {
+    "id": "rip",
+    "term": "RIP / 距离向量",
+    "topic": "网络协议与路由",
+    "brief": "通过邻居交换到各目标网络的距离信息。",
+    "detail": "RIPv2 常以跳数衡量路径；1–15 表示可达距离，16 表示不可达。邻居通告及本地链路变化使路由逐步更新，可能需要时间收敛。",
+    "misconception": "RIP 不测量实时毫秒延迟，不代表每个云 VPC 都内部运行 RIP。",
+    "source": "https://www.rfc-editor.org/rfc/rfc2453"
+  },
+  {
+    "id": "ospf",
+    "term": "OSPF / 链路状态",
+    "topic": "网络协议与路由",
+    "brief": "交换链路状态并据此计算到目标的路径。",
+    "detail": "在教学单区域中，路由器形成链路状态数据库，依据配置的链路开销运行最短路径算法。真实 OSPF 有区域、邻接和其他规则。",
+    "misconception": "路径开销最低不一定经过最少路由器，也不必等于实时带宽最大。",
+    "source": "https://www.rfc-editor.org/rfc/rfc2328"
+  },
+  {
+    "id": "bgp",
+    "term": "BGP / AS_PATH / LOCAL_PREF",
+    "topic": "网络协议与路由",
+    "brief": "依据策略交换自治系统间的可达前缀。",
+    "detail": "BGP 路径包含属性。AS_PATH 用于携带自治系统路径并帮助避免环路，LOCAL_PREF 可表达本地偏好。选路还涉及策略及其他属性。",
+    "misconception": "BGP 并不总选 AS_PATH 最短的路线，且不是每一业务数据包都进行 BGP 会话。",
+    "source": "https://www.rfc-editor.org/rfc/rfc4271"
+  },
+  {
+    "id": "arp",
+    "term": "ARP / 下一跳 MAC",
+    "topic": "网络协议与路由",
+    "brief": "在本地 IPv4 链路解析下一跳对应的硬件地址。",
+    "detail": "若目标在本地链路，可能直接解析目标地址；跨网段则按路由选择网关，在本链路解析网关地址。已有有效缓存时可跳过重新查询。",
+    "misconception": "ARP 不查询远端服务器的公网 MAC；IPv6 使用不同的邻居发现机制。",
+    "source": "https://www.rfc-editor.org/rfc/rfc826"
+  },
+  {
+    "id": "dhcp",
+    "term": "DHCP / 地址租约",
+    "topic": "网络协议与路由",
+    "brief": "为主机提供 IP 地址和网络配置。",
+    "detail": "示例 IPv4 客户端初次获取配置时经历发现、提供、请求、确认。服务可分配地址、掩码、网关等信息，并通过租约管理有效时间。",
+    "misconception": "每次 HTTP 请求不需要重新完成 DHCP；静态IP或已有租约是不同情况。",
+    "source": "https://www.rfc-editor.org/rfc/rfc2131"
+  },
+  {
+    "id": "icmp",
+    "term": "ICMP / Echo 探测",
+    "topic": "网络协议与路由",
+    "brief": "用于 IP 层错误信息和网络控制消息，常用于 ping。",
+    "detail": "Echo 请求与应答可作为部分网络连通性的证据，但规则可能限制某些 ICMP 消息；TCP 端口、TLS、HTTP 和应用处理仍需单独验证。",
+    "misconception": "ping 成功不等于业务接口成功；ping 失败也不能单凭此断定服务器宕机。",
+    "source": "https://www.rfc-editor.org/rfc/rfc792"
   }
 ];

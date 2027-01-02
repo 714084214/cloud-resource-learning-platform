@@ -2,6 +2,9 @@ import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {labGuides,type LabId} from './learningNavigation';
 import './tech-workshop.css';
 const modules={
+  'interior-routing':lazy(()=>import('./InteriorRoutingLearningLab')),
+  'bgp':lazy(()=>import('./BgpLearningLab')),
+  'network-protocols':lazy(()=>import('./NetworkProtocolsLearningLab')),
   'sql-execution':lazy(()=>import('./SqlExecutionLearningLab')),
   'compression':lazy(()=>import('./CompressionLearningLab')),
   'innodb-delete':lazy(()=>import('./InnoDBDeleteLearningLab')),
@@ -21,7 +24,8 @@ const modules={
   'practice':lazy(()=>import('./PracticeLearningLab')),
 };
 const groups=[
-{id:'network',title:'网络与云架构',ids:['cloud-3d','cidr','tcp-steps','load-balancing']},
+{id:'network',title:'网络与云架构',ids:['cloud-3d','cidr','load-balancing']},
+{id:'protocols',title:'网络协议与路由',ids:['network-protocols','interior-routing','bgp','tcp-steps']},
 {id:'dba',title:'DBA 数据库原理',ids:['sql-execution','index-path','transaction','replication','innodb-delete','compression']},
 {id:'os',title:'操作系统',ids:['memory','scheduling']},
 {id:'language',title:'编程语言运行机制',ids:['language-gc','jvm-gc']},

@@ -1,8 +1,8 @@
 import {learningGlossary} from './learningGlossary';
 const termsByResource:Record<string,string[]>={
-  user:['dns','seq','tcp-ack'],dns:['dns'],eip:['dns','route'],elb:['seq','tcp-ack','sg'],cdn:['cdn','dns'],waf:['cdn','sg'],
-  vpc:['route','sg'],az:['route'],subnet:['route','sg'],route:['route'],sg:['sg'],nat:['route','sg'],igw:['route'],acl:['sg'],firewall:['sg'],
-  ecs1:['seq','tcp-ack','sg','vpn-pfn','page-fault','gc-roots','reference-count'],ecs2:['seq','tcp-ack','sg','vpn-pfn','page-fault','gc-roots','reference-count'],nginx:['seq','tcp-ack'],app:['cache','pool','idempotence','mvcc-snapshot','vpn-pfn','execution-plan','gc-roots','reference-count'],
+  user:['dns','dhcp','arp','icmp','seq','tcp-ack'],dns:['dns'],eip:['dns','route','bgp'],elb:['seq','tcp-ack','sg'],cdn:['cdn','dns'],waf:['cdn','sg'],
+  vpc:['route','sg','arp','dhcp','rip','ospf','bgp'],az:['route'],subnet:['route','sg','arp','dhcp'],route:['route','rip','ospf','bgp','arp'],sg:['sg','icmp'],nat:['route','sg','icmp'],igw:['route','bgp'],acl:['sg'],firewall:['sg'],
+  ecs1:['dhcp','arp','icmp','seq','tcp-ack','sg','vpn-pfn','page-fault','gc-roots','reference-count'],ecs2:['dhcp','arp','icmp','seq','tcp-ack','sg','vpn-pfn','page-fault','gc-roots','reference-count'],nginx:['seq','tcp-ack'],app:['cache','pool','idempotence','mvcc-snapshot','vpn-pfn','execution-plan','gc-roots','reference-count'],
   container:['replica','endpoint'],k8s:['replica','endpoint'],rds:['execution-plan','bplus','clustered','mvcc-snapshot','rc-rr','redo','undo-log','binary-log','inno-purge','wal','slot','vacuum','lossless-compression','pool'],
   redis:['db','bucket','cache','lossless-compression'],mq:['broker','consumer-ack','idempotence'],disk:['wal','vacuum','lossless-compression'],backup:['wal','redo','binary-log','slot','lossless-compression'],obs:['lossless-compression'],file:['lossless-compression'],
   cloudmon:['exporter','pool'],prom:['exporter'],grafana:['exporter'],alerts:['exporter','pool'],logs:['exporter']

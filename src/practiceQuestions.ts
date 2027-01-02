@@ -567,5 +567,89 @@ export const practiceQuestions: PracticeQuestion[] = [
     "explanation": "引用链内部维持计数，但两者从根不可达。CPython 除引用计数外还具有循环收集机制；实际释放时间受版本与对象属性影响。",
     "difficulty": "进阶",
     "source": "https://docs.python.org/3/library/gc.html"
+  },
+  {
+    "id": "rip-hop",
+    "topic": "网络协议与路由",
+    "prompt": "RIPv2 教学模型中，一条路由的跳数指标变成 16，代表什么？",
+    "choices": [
+      "目的不可达",
+      "时延为16毫秒",
+      "网络一定有16台健康服务器"
+    ],
+    "answer": 0,
+    "explanation": "RIP 以跳数作为距离指标，16 是不可达标记。它不是实时延迟测量。",
+    "difficulty": "基础",
+    "source": "https://www.rfc-editor.org/rfc/rfc2453"
+  },
+  {
+    "id": "ospf-cost",
+    "topic": "网络协议与路由",
+    "prompt": "OSPF 教学网络中，路径甲有两跳开销30，路径乙三跳开销15。若其他条件相同，会选哪条？",
+    "choices": [
+      "必定甲，跳数少",
+      "乙，配置的总开销低",
+      "随机"
+    ],
+    "answer": 1,
+    "explanation": "OSPF 根据链路状态和开销计算最短代价路径，不是单纯比较跳数。",
+    "difficulty": "基础",
+    "source": "https://www.rfc-editor.org/rfc/rfc2328"
+  },
+  {
+    "id": "bgp-policy",
+    "topic": "网络协议与路由",
+    "prompt": "两个可用 BGP 路径中，较长 AS_PATH 的路线拥有更高本地偏好。能断定永远选较短路线吗？",
+    "choices": [
+      "可以，AS_PATH 最短是全部规则",
+      "任何时候两条都必然转发",
+      "不能，本地策略及其他属性会影响选路"
+    ],
+    "answer": 2,
+    "explanation": "BGP 选路是策略驱动的；在本实验优先比较 LOCAL_PREF，再比较 AS 路径长度。真实实现有更多决策条件。",
+    "difficulty": "进阶",
+    "source": "https://www.rfc-editor.org/rfc/rfc4271"
+  },
+  {
+    "id": "arp-hop",
+    "topic": "网络协议与路由",
+    "prompt": "主机要向不同 IP 网段的服务发起请求，ARP 通常解析哪个地址？",
+    "choices": [
+      "本地下一跳网关的 IPv4 地址",
+      "远端服务器跨公网的 MAC 地址",
+      "DNS 服务器域名"
+    ],
+    "answer": 0,
+    "explanation": "ARP 工作在本地链路；跨网段时，IP 包经路由器转发，当前帧要发给本地下一跳。",
+    "difficulty": "基础",
+    "source": "https://www.rfc-editor.org/rfc/rfc826"
+  },
+  {
+    "id": "dhcp-lease",
+    "topic": "网络协议与路由",
+    "prompt": "已有正常 DHCP 租约的客户端发送 HTTP 请求前，还要重新获取 DHCP 地址吗？",
+    "choices": [
+      "每次 GET 前都需要",
+      "通常不用，有效已有配置可继续使用",
+      "必须由 ELB 发 DHCP 请求"
+    ],
+    "answer": 1,
+    "explanation": "地址租约获取和续期是主机配置过程，与每次业务请求不同。",
+    "difficulty": "基础",
+    "source": "https://www.rfc-editor.org/rfc/rfc2131"
+  },
+  {
+    "id": "icmp-service",
+    "topic": "网络协议与路由",
+    "prompt": "ping 成功，但 HTTPS 请求超时。下一步应怎样？",
+    "choices": [
+      "断定系统全部健康",
+      "立即关闭安全组",
+      "检查服务端口、TLS、访问策略和应用日志等"
+    ],
+    "answer": 2,
+    "explanation": "ICMP Echo 只能提供部分连通证据，不能验证 TCP 端口与应用层响应。应进一步只读排查。",
+    "difficulty": "基础",
+    "source": "https://www.rfc-editor.org/rfc/rfc792"
   }
 ];

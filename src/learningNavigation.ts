@@ -1,4 +1,7 @@
 export const labGuides=[
+{id:'interior-routing',mode:'tech',title:'RIP 与 OSPF 路由学习',tag:'距离向量 / 链路状态 / 收敛',resources:['route','vpc','subnet','igw','nat']},
+{id:'bgp',mode:'tech',title:'BGP 自治系统间路由',tag:'AS 路径 / 策略 / 路由撤回',resources:['route','igw','eip','vpc']},
+{id:'network-protocols',mode:'tech',title:'网络协议如何配合？',tag:'DHCP / ARP / ICMP / HTTP',resources:['user','dns','eip','vpc','subnet','route','sg','ecs1','ecs2','elb']},
 {id:'sql-execution',mode:'tech',title:'一条 SQL 如何执行？',tag:'解析 / 优化 / 执行计划',resources:['rds','app']},
 {id:'innodb-delete',mode:'tech',title:'InnoDB 删除与空间复用',tag:'undo / redo / purge / binlog',resources:['rds','disk','backup']},
 {id:'compression',mode:'tech',title:'数据压缩原理',tag:'编码 / 字典 / 字节数',resources:['rds','redis','disk','obs','backup','file']},
@@ -28,4 +31,4 @@ export const labGuides=[
 {id:'redis-dict',mode:'observe',title:'Redis 查找与删除',tag:'哈希 / 碰撞 / 字典 entry',resources:['redis','app']},
 ] as const;
 export type LabId=typeof labGuides[number]['id'];
-export const searchAliases:Record<string,string>={rds:'mysql postgresql pg oracle 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq'};
+export const searchAliases:Record<string,string>={route:'路由 rip ospf bgp 距离向量 链路状态 最长前缀 as path',rds:'mysql postgresql pg oracle 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq'};

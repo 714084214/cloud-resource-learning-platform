@@ -40,3 +40,6 @@
 .architecture-actions{display:flex;flex-wrap:wrap;gap:5px}.architecture-actions button{background:#fff;border:1px solid #b7ced6;color:#245369;border-radius:7px;font-size:12px;font-weight:650;padding:6px 9px}.architecture-actions button:hover{background:#dbeaf2}
 .architecture-note{font-size:12px!important;color:#52737f!important}.architecture-landing{min-width:0}
 @media(max-width:760px){.architecture-workspace{padding:9px}.architecture-top{gap:5px;margin-bottom:5px}.architecture-top h1{font-size:19px}.architecture-top .eyebrow{display:none}.architecture-actions button{padding:4px 6px;font-size:11px}}
+
+.architecture-actions .enterprise-cta{background:#176b62;border-color:#176b62;color:#fff}.architecture-actions .enterprise-cta:hover{background:#0e554b}.enterprise-workspace{min-width:0;max-width:100%}.shell>header nav button[aria-pressed=true]{font-weight:750}
+@media(max-width:560px){.shell>header nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.shell>header nav button{min-width:0;padding:5px 4px;white-space:normal;overflow-wrap:anywhere;text-align:center;font-size:11.5px}.architecture-actions .enterprise-cta{font-size:11px}}
