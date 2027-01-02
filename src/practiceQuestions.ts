@@ -651,5 +651,75 @@ export const practiceQuestions: PracticeQuestion[] = [
     "explanation": "ICMP Echo 只能提供部分连通证据，不能验证 TCP 端口与应用层响应。应进一步只读排查。",
     "difficulty": "基础",
     "source": "https://www.rfc-editor.org/rfc/rfc792"
+  },
+  {
+    "id": "inno-2pc-recovery",
+    "topic": "数据库索引与事务",
+    "prompt": "在强持久化教学模型里，引擎 redo 已 prepare，且有效 binlog 决策持久化，但响应前崩溃。客户端可断定事务未提交吗？",
+    "choices": [
+      "不可以，恢复可能决定提交，应核查业务键",
+      "可以，没收到成功响应就是未提交",
+      "可以，磁盘页看起来旧就是回滚"
+    ],
+    "answer": 0,
+    "explanation": "提交协调的持久化状态影响恢复；客户端不确定是否提交时要核查结果并使用幂等重试。",
+    "difficulty": "进阶",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/binary-log.html"
+  },
+  {
+    "id": "prom-rate-order",
+    "topic": "监控与排障",
+    "prompt": "两台实例的请求 Counter 中一台发生重启。计算总体每秒速率时哪种写法通常更合适？",
+    "choices": [
+      "先合计原始 Counter，再对合计求速率",
+      "sum(rate(counter[1m])) 先分别求速率",
+      "读取任意一台当前累计值"
+    ],
+    "answer": 1,
+    "explanation": "先在各时序上识别重置，再聚合速率。先合计原始 Counter 可能掩盖某实例归零。",
+    "difficulty": "进阶",
+    "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+  },
+  {
+    "id": "mongo-fetch-index",
+    "topic": "数据库索引与事务",
+    "prompt": "MongoDB 使用 customer.city 索引过滤，但查询返回完整文档。通常还可能发生哪一步？",
+    "choices": [
+      "不取文档，索引必然包含所有字段",
+      "先读取 Redis",
+      "通过索引记录定位文档并执行 FETCH"
+    ],
+    "answer": 2,
+    "explanation": "索引通常只包含所索引的键和定位信息。返回所需完整文档可能还需访问底层记录。",
+    "difficulty": "基础",
+    "source": "https://www.mongodb.com/docs/manual/reference/explain-results/"
+  },
+  {
+    "id": "k8s-dns-endpoint",
+    "topic": "Kubernetes",
+    "prompt": "Service 域名可以正常解析，但当前没有就绪 Pod。业务请求一定能成功吗？",
+    "choices": [
+      "不能，名称解析和可用后端是不同环节",
+      "一定成功，DNS 已返回地址",
+      "EndpointSlice 会自动处理业务"
+    ],
+    "answer": 0,
+    "explanation": "DNS 只能提供访问地址。实际需要转发规则、可用端点、连通性和应用监听条件。",
+    "difficulty": "基础",
+    "source": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  },
+  {
+    "id": "nginx-wait-event",
+    "topic": "网络协议与路由",
+    "prompt": "在 Nginx 事件驱动教学模型中，连接 A 等待上游 I/O。Worker 能否服务已经就绪的连接 B？",
+    "choices": [
+      "不能，每条连接永久独占 Worker",
+      "能，示例 Worker 可在等待间隙处理其他就绪连接",
+      "只能等 ELB 重启 Nginx"
+    ],
+    "answer": 1,
+    "explanation": "事件循环可在等待 I/O 时维护状态并处理其他就绪事件；实际 CPU 密集或阻塞操作仍可能影响 Worker。",
+    "difficulty": "基础",
+    "source": "https://nginx.org/en/docs/beginners_guide.html"
   }
 ];

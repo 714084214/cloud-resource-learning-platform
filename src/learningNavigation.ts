@@ -1,4 +1,9 @@
 export const labGuides=[
+{id:'innodb-write',mode:'tech',title:'InnoDB 写入、日志与崩溃恢复',tag:'Buffer Pool / redo / binlog 两阶段',resources:['rds','disk','backup','app']},
+{id:'mongo',mode:'tech',title:'MongoDB 文档、索引与复制',tag:'索引扫描 / 更新 / 副本延迟',resources:['dds','app','disk','backup']},
+{id:'prometheus',mode:'tech',title:'Prometheus 指标如何计算？',tag:'counter / gauge / rate / 基数',resources:['prom','cloudmon','grafana','app','alerts']},
+{id:'k8s-networking',mode:'tech',title:'Kubernetes 网络转发',tag:'Service / EndpointSlice / Ingress',resources:['k8s','container','elb','nginx','vpc','sg']},
+{id:'nginx-internals',mode:'tech',title:'Nginx 内部请求与连接管理',tag:'location / 事件循环 / upstream',resources:['nginx','elb','ecs1','ecs2','app','container']},
 {id:'interior-routing',mode:'tech',title:'RIP 与 OSPF 路由学习',tag:'距离向量 / 链路状态 / 收敛',resources:['route','vpc','subnet','igw','nat']},
 {id:'bgp',mode:'tech',title:'BGP 自治系统间路由',tag:'AS 路径 / 策略 / 路由撤回',resources:['route','igw','eip','vpc']},
 {id:'network-protocols',mode:'tech',title:'网络协议如何配合？',tag:'DHCP / ARP / ICMP / HTTP',resources:['user','dns','eip','vpc','subnet','route','sg','ecs1','ecs2','elb']},

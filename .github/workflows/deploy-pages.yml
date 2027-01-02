@@ -30,10 +30,28 @@ jobs:
       - name: Build
         run: npm run build
       - name: Install Chinese fonts for visual regression
+        timeout-minutes: 5
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          opts=(-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          if ! timeout 100s sudo apt-get install -y --no-install-recommends "${opts[@]}" fonts-noto-cjk; then
+            timeout 80s sudo apt-get update -qq "${opts[@]}"
+            timeout 100s sudo apt-get install -y --no-install-recommends "${opts[@]}" fonts-noto-cjk
+          fi
           fc-match ':lang=zh-cn'
+          mkdir -p /tmp/atlas-cjk-fonts
+          dpkg -L fonts-noto-cjk | grep -E '/NotoSansCJK-(Regular|Bold)\.ttc$' | while read -r font; do
+            cp "$font" /tmp/atlas-cjk-fonts/
+          done
+          test -f /tmp/atlas-cjk-fonts/NotoSansCJK-Regular.ttc
+          test -f /tmp/atlas-cjk-fonts/NotoSansCJK-Bold.ttc
+          cp /usr/share/doc/fonts-noto-cjk/copyright /tmp/atlas-cjk-fonts/
+      - name: Share test fonts with live verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: cjk-render-fonts
+          path: /tmp/atlas-cjk-fonts/
+          retention-days: 1
+          if-no-files-found: error
       - name: Exercise the built site in Chrome at 1440px, 720px and 390px
         run: |
           npm run preview -- --host 127.0.0.1 > /tmp/atlas-preview.log 2>&1 &
@@ -67,10 +85,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install Chinese fonts for visual regression
+      - name: Reuse build runner Chinese test fonts
+        uses: actions/download-artifact@v4
+        with:
+          name: cjk-render-fonts
+          path: /tmp/atlas-cjk-fonts
+      - name: Register test fonts without a second network install
+        timeout-minutes: 2
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          mkdir -p "$HOME/.local/share/fonts/atlas-cjk"
+          cp /tmp/atlas-cjk-fonts/*.ttc "$HOME/.local/share/fonts/atlas-cjk/"
+          fc-cache -f
           fc-match ':lang=zh-cn'
       - name: Check deployed website in Chrome
         run: |

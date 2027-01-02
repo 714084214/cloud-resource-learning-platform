@@ -346,5 +346,50 @@ export const learningGlossary: GlossaryTerm[] = [
     "detail": "Echo 请求与应答可作为部分网络连通性的证据，但规则可能限制某些 ICMP 消息；TCP 端口、TLS、HTTP 和应用处理仍需单独验证。",
     "misconception": "ping 成功不等于业务接口成功；ping 失败也不能单凭此断定服务器宕机。",
     "source": "https://www.rfc-editor.org/rfc/rfc792"
+  },
+  {
+    "id": "inno-2pc",
+    "term": "InnoDB / Binlog 两阶段提交",
+    "topic": "数据库索引与事务",
+    "brief": "协调存储引擎事务状态与 Server 层二进制日志。",
+    "detail": "在启用 binlog 且示例强持久化配置下，事务先进入 prepare，然后持久化有效 binlog 决策，再完成引擎提交。恢复可能依据已持久化记录决定 prepared 事务应提交或回滚。真实 group commit、同步配置与故障类型影响保证。",
+    "misconception": "客户端未收到成功响应不等于事务一定未提交；需用业务键核查并幂等处理重试。",
+    "source": "https://dev.mysql.com/doc/refman/8.4/en/binary-log.html"
+  },
+  {
+    "id": "prom-rate",
+    "term": "Counter 与 rate()",
+    "topic": "监控与排障",
+    "brief": "Counter 累计增长，rate 估算其时间窗口内每秒增加速率。",
+    "detail": "PromQL rate 处理 Counter 的重置和时间窗口边界；多条 Counter 时序通常分别求 rate 再聚合，使各自重启可被识别。Gauge 自由升降，不适用 Counter 归零规则。标签组合决定时序身份，高基数增加资源压力。",
+    "misconception": "抓取失败时没有该次业务样本，不是将 Counter 填为零；教学手算不是完整 PromQL。",
+    "source": "https://prometheus.io/docs/prometheus/latest/querying/functions/"
+  },
+  {
+    "id": "mongo-fetch",
+    "term": "MongoDB IXSCAN / FETCH",
+    "topic": "数据库索引与事务",
+    "brief": "先读匹配索引键，再按需取文档的访问路径。",
+    "detail": "索引能减少候选范围；若需要索引未包含的字段，执行计划可能读取文档（FETCH）。执行统计应区分检查索引键与检查文档数量；是否使用索引由优化器与查询决定。",
+    "misconception": "有某个字段索引不等于无需读完整文档，也不表示从节点读一定最新。",
+    "source": "https://www.mongodb.com/docs/manual/reference/explain-results/"
+  },
+  {
+    "id": "k8s-dataplane",
+    "term": "Kubernetes Service 数据平面",
+    "topic": "Kubernetes",
+    "brief": "根据后端信息把服务地址的连接转送到可用端点。",
+    "detail": "Service 提供稳定访问抽象，EndpointSlice 记录后端地址与条件。实际转发可能由 kube-proxy 或其他网络插件实现；控制状态同步与实际网络传输是不同关系。",
+    "misconception": "EndpointSlice 不是业务代理，DNS 解析成功也不等于有可用后端。",
+    "source": "https://kubernetes.io/docs/concepts/services-networking/service/"
+  },
+  {
+    "id": "nginx-worker",
+    "term": "Nginx Worker / 事件循环",
+    "topic": "网络协议与路由",
+    "brief": "Worker 通过事件驱动方式管理多条连接的读写和处理状态。",
+    "detail": "Master 管理配置与 Worker 生命周期；Worker 可在某上游 I/O 等待间隙处理其他就绪连接。HTTP location 决定静态文件、直接响应或代理等处理路径。真实阻塞任务、CPU 与模块行为可能影响延迟。",
+    "misconception": "一个连接并不等于一个专属 Worker 或线程，ELB 与 Nginx 可以组合但不是同一资源。",
+    "source": "https://nginx.org/en/docs/beginners_guide.html"
   }
 ];

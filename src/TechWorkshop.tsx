@@ -2,6 +2,11 @@ import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {labGuides,type LabId} from './learningNavigation';
 import './tech-workshop.css';
 const modules={
+  'innodb-write':lazy(()=>import('./InnoDBWriteLearningLab')),
+  'mongo':lazy(()=>import('./MongoLearningLab')),
+  'prometheus':lazy(()=>import('./PrometheusLearningLab')),
+  'k8s-networking':lazy(()=>import('./K8sNetworkingLearningLab')),
+  'nginx-internals':lazy(()=>import('./NginxInternalsLearningLab')),
   'interior-routing':lazy(()=>import('./InteriorRoutingLearningLab')),
   'bgp':lazy(()=>import('./BgpLearningLab')),
   'network-protocols':lazy(()=>import('./NetworkProtocolsLearningLab')),
@@ -24,12 +29,13 @@ const modules={
   'practice':lazy(()=>import('./PracticeLearningLab')),
 };
 const groups=[
-{id:'network',title:'网络与云架构',ids:['cloud-3d','cidr','load-balancing']},
+{id:'network',title:'网络与云架构',ids:['cloud-3d','cidr','load-balancing','nginx-internals']},
 {id:'protocols',title:'网络协议与路由',ids:['network-protocols','interior-routing','bgp','tcp-steps']},
-{id:'dba',title:'DBA 数据库原理',ids:['sql-execution','index-path','transaction','replication','innodb-delete','compression']},
+{id:'dba',title:'DBA 数据库原理',ids:['sql-execution','index-path','transaction','replication','innodb-write','innodb-delete','mongo','compression']},
 {id:'os',title:'操作系统',ids:['memory','scheduling']},
 {id:'language',title:'编程语言运行机制',ids:['language-gc','jvm-gc']},
-{id:'distributed',title:'分布式系统',ids:['pod-control','mq-delivery']},
+{id:'distributed',title:'分布式系统',ids:['pod-control','k8s-networking','mq-delivery']},
+{id:'observability',title:'指标与可观测性',ids:['prometheus']},
 {id:'review',title:'回顾与检验',ids:['practice']},
 ] as const;
 export default function TechWorkshop({id,choose,leave,restore,restoreName,glossaryQuery,selectedResource,pickResource}:{id?:LabId;selectedResource:string;pickResource:(id:string)=>void;glossaryQuery?:string;choose:(id:LabId)=>void;leave:()=>void;restore?:()=>void;restoreName:string}){
