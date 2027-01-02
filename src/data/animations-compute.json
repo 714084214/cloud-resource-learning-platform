@@ -1,0 +1,1661 @@
+{
+  "ecs1": {
+    "title": "ECS：网卡收到请求后，操作系统怎样交给应用？",
+    "nodes": [
+      {
+        "id": "elb",
+        "label": "ELB / 上游",
+        "kind": "network",
+        "x": 12,
+        "y": 32
+      },
+      {
+        "id": "nic",
+        "label": "虚拟网卡",
+        "kind": "network",
+        "x": 36,
+        "y": 32
+      },
+      {
+        "id": "os",
+        "label": "客户机 OS",
+        "kind": "compute",
+        "x": 62,
+        "y": 32
+      },
+      {
+        "id": "proc",
+        "label": "监听的应用进程",
+        "kind": "process",
+        "x": 88,
+        "y": 32
+      },
+      {
+        "id": "cpu",
+        "label": "vCPU / 内存",
+        "kind": "compute",
+        "x": 62,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "正常访问",
+        "frames": [
+          {
+            "title": "私网连接到达",
+            "caption": "ELB 后端地址是 ECS 的私有 IP 和应用端口，本例通信已通过安全组策略。",
+            "active": [
+              "elb",
+              "nic"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "nic",
+                "label": "私网 TCP 数据",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "nic": "收到数据帧",
+              "os": "运行中",
+              "proc": "端口监听"
+            }
+          },
+          {
+            "title": "内核处理连接",
+            "caption": "客户机的网络栈核对协议与套接字，将数据递交给监听该端口的应用。",
+            "active": [
+              "nic",
+              "os",
+              "proc"
+            ],
+            "signals": [
+              {
+                "from": "nic",
+                "to": "os",
+                "label": "网络数据",
+                "kind": "data"
+              },
+              {
+                "from": "os",
+                "to": "proc",
+                "label": "套接字就绪",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "os": "连接建立",
+              "proc": "读取数据"
+            }
+          },
+          {
+            "title": "调度进程",
+            "caption": "应用线程获得 CPU 时间片并访问自己的内存，进行业务处理。",
+            "active": [
+              "os",
+              "cpu",
+              "proc"
+            ],
+            "signals": [
+              {
+                "from": "os",
+                "to": "cpu",
+                "label": "调度执行",
+                "kind": "control"
+              },
+              {
+                "from": "proc",
+                "to": "cpu",
+                "label": "使用计算资源",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "cpu": "计算中",
+              "proc": "执行业务"
+            },
+            "metric": {
+              "name": "CPU 使用率",
+              "value": "35",
+              "unit": "%",
+              "meaning": "示意忙碌比例"
+            }
+          },
+          {
+            "title": "发送响应",
+            "caption": "应用写入套接字，OS 网络栈经网卡发回响应。",
+            "active": [
+              "proc",
+              "os",
+              "nic",
+              "elb"
+            ],
+            "signals": [
+              {
+                "from": "proc",
+                "to": "os",
+                "label": "响应字节",
+                "kind": "data"
+              },
+              {
+                "from": "os",
+                "to": "nic",
+                "label": "封装",
+                "kind": "data"
+              },
+              {
+                "from": "nic",
+                "to": "elb",
+                "label": "返回",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "proc": "等待下一请求",
+              "nic": "发送响应"
+            }
+          }
+        ]
+      },
+      {
+        "id": "no-listener",
+        "label": "机器正常但端口无监听",
+        "frames": [
+          {
+            "title": "检查实例",
+            "caption": "ECS 正常运行只能说明虚拟机层有响应，应用可能退出。",
+            "active": [
+              "os",
+              "proc"
+            ],
+            "signals": [
+              {
+                "from": "os",
+                "to": "proc",
+                "label": "进程检查",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "os": "运行中",
+              "proc": "已退出"
+            }
+          },
+          {
+            "title": "探测后端",
+            "caption": "ELB 尝试连接原应用端口。",
+            "active": [
+              "elb",
+              "nic",
+              "os"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "nic",
+                "label": "TCP 探测",
+                "kind": "check"
+              },
+              {
+                "from": "nic",
+                "to": "os",
+                "label": "网络数据",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "nic": "收到连接请求"
+            }
+          },
+          {
+            "title": "连接被拒绝",
+            "caption": "本例网络畅通但无监听端口，内核通常返回连接拒绝；防火墙丢弃是另一种情况。",
+            "active": [
+              "os",
+              "proc"
+            ],
+            "signals": [
+              {
+                "from": "os",
+                "to": "proc",
+                "label": "找不到监听者",
+                "kind": "blocked"
+              },
+              {
+                "from": "os",
+                "to": "elb",
+                "label": "连接拒绝",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "proc": "无监听",
+              "os": "拒绝连接"
+            },
+            "metric": {
+              "name": "应用监听进程",
+              "value": "0",
+              "unit": "个",
+              "meaning": "虚拟机仍运行"
+            }
+          },
+          {
+            "title": "应用与机器分开排查",
+            "caption": "先核实应用启动、端口和日志，再恢复服务并通过健康检查。",
+            "active": [
+              "elb",
+              "proc"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "proc",
+                "label": "健康检查失败",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "proc": "待排查",
+              "elb": "后端不可用"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "container",
+      "left": "ECS 有独立客户机 OS，可运行多进程。",
+      "right": "Linux 容器通常共享宿主机内核，隔离进程与资源。",
+      "decision": "需要独立内核或虚拟机级环境时考虑 ECS；容器可部署在 ECS 上。"
+    },
+    "source": "https://support.huaweicloud.com/intl/en-us/usermanual-ecs/ecs_03_7005.html"
+  },
+  "ecs2": {
+    "title": "ECS-2：备用后端如何接过新流量？",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "访问者",
+        "kind": "user",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "elb",
+        "label": "ELB",
+        "kind": "network",
+        "x": 34,
+        "y": 50
+      },
+      {
+        "id": "one",
+        "label": "ECS-1",
+        "kind": "compute",
+        "x": 59,
+        "y": 24
+      },
+      {
+        "id": "two",
+        "label": "ECS-2",
+        "kind": "compute",
+        "x": 59,
+        "y": 76
+      },
+      {
+        "id": "db",
+        "label": "共享业务数据",
+        "kind": "data",
+        "x": 88,
+        "y": 50
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "双后端健康",
+        "frames": [
+          {
+            "title": "检查两个后端",
+            "caption": "在启用健康检查的示例中，ELB 按配置探测两台机器。",
+            "active": [
+              "elb",
+              "one",
+              "two"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "one",
+                "label": "健康探测",
+                "kind": "check"
+              },
+              {
+                "from": "elb",
+                "to": "two",
+                "label": "健康探测",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "one": "健康",
+              "two": "健康",
+              "elb": "2 个可用后端"
+            }
+          },
+          {
+            "title": "选择一个后端",
+            "caption": "此请求由 ECS-2 接收；实际算法依配置和连接状态而不同。",
+            "active": [
+              "client",
+              "elb",
+              "two"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "elb",
+                "label": "HTTP 请求",
+                "kind": "data"
+              },
+              {
+                "from": "elb",
+                "to": "two",
+                "label": "转发",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "two": "接收请求"
+            }
+          },
+          {
+            "title": "访问共享依赖",
+            "caption": "ECS-2 使用相同业务数据库访问订单信息，不依赖 ECS-1 本地会话。",
+            "active": [
+              "two",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "two",
+                "to": "db",
+                "label": "业务读写",
+                "kind": "data"
+              },
+              {
+                "from": "db",
+                "to": "two",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "two": "执行应用",
+              "db": "可达"
+            }
+          },
+          {
+            "title": "返回和统计",
+            "caption": "两个后端保持正常，后续请求可在它们之间分配。",
+            "active": [
+              "two",
+              "elb",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "two",
+                "to": "elb",
+                "label": "响应",
+                "kind": "data"
+              },
+              {
+                "from": "elb",
+                "to": "client",
+                "label": "响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "elb": "2 个可用后端",
+              "two": "健康"
+            },
+            "metric": {
+              "name": "健康后端数",
+              "value": "2",
+              "unit": "个",
+              "meaning": "当前冗余示意"
+            }
+          }
+        ]
+      },
+      {
+        "id": "failover",
+        "label": "ECS-1 宕机",
+        "frames": [
+          {
+            "title": "探测失败",
+            "caption": "ECS-1 无法响应探测。示例显示达到失败阈值后才切换，不表示瞬间检测。",
+            "active": [
+              "elb",
+              "one"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "one",
+                "label": "探测无响应",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "one": "不健康",
+              "two": "健康"
+            }
+          },
+          {
+            "title": "剔除异常端点",
+            "caption": "ELB 停止向异常后端分配新请求，已经建立的连接可能中断。",
+            "active": [
+              "elb",
+              "one",
+              "two"
+            ],
+            "signals": [
+              {
+                "from": "elb",
+                "to": "one",
+                "label": "停止新分配",
+                "kind": "control"
+              },
+              {
+                "from": "elb",
+                "to": "two",
+                "label": "确认健康",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "elb": "1 个可用后端",
+              "one": "停接流量"
+            },
+            "metric": {
+              "name": "健康后端数",
+              "value": "1",
+              "unit": "个",
+              "meaning": "冗余下降"
+            }
+          },
+          {
+            "title": "新请求接管",
+            "caption": "新的访问由 ECS-2 承接；没有自动迁移 ECS-1 内存里的会话。",
+            "active": [
+              "client",
+              "elb",
+              "two"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "elb",
+                "label": "重试请求",
+                "kind": "data"
+              },
+              {
+                "from": "elb",
+                "to": "two",
+                "label": "新连接",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "two": "接管新请求"
+            }
+          },
+          {
+            "title": "观察容量",
+            "caption": "原来分配给两台机器的流量集中到剩余实例，需观察错误、延迟和资源。",
+            "active": [
+              "two",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "two",
+                "to": "db",
+                "label": "共享数据访问",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "two": "负载可能升高",
+              "db": "共同依赖"
+            },
+            "metric": {
+              "name": "示例请求率",
+              "value": "90",
+              "unit": "req/s",
+              "meaning": "假设原总请求率不变"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "elb",
+      "left": "ECS-2 执行业务逻辑，是可替换的计算后端。",
+      "right": "ELB 检查后端并分配流量，不执行订单逻辑。",
+      "decision": "需要多机高可用时结合使用，同时考虑共享状态和共同故障域。"
+    },
+    "source": "https://support.huaweicloud.com/intl/en-us/usermanual-elb/elb_ug_hc_0001.html"
+  },
+  "nginx": {
+    "title": "Nginx：相同域名下，静态资源与 API 怎样分流？",
+    "nodes": [
+      {
+        "id": "client",
+        "label": "客户端 / ELB",
+        "kind": "user",
+        "x": 12,
+        "y": 48
+      },
+      {
+        "id": "listen",
+        "label": "Nginx 监听器",
+        "kind": "process",
+        "x": 34,
+        "y": 48
+      },
+      {
+        "id": "route",
+        "label": "server / location",
+        "kind": "config",
+        "x": 57,
+        "y": 48
+      },
+      {
+        "id": "file",
+        "label": "静态文件",
+        "kind": "storage",
+        "x": 83,
+        "y": 23
+      },
+      {
+        "id": "app",
+        "label": "上游应用",
+        "kind": "process",
+        "x": 83,
+        "y": 78
+      }
+    ],
+    "variants": [
+      {
+        "id": "api",
+        "label": "访问 /api/orders",
+        "frames": [
+          {
+            "title": "读取入口请求",
+            "caption": "Nginx 在自己的监听端口接收 HTTP；HTTPS 如在此终止则先握手。",
+            "active": [
+              "client",
+              "listen"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "listen",
+                "label": "Host + /api/orders",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "listen": "解析请求"
+            }
+          },
+          {
+            "title": "匹配虚拟主机与路径",
+            "caption": "按 Host 和 location 选择 API 规则，静态文件规则不参与。",
+            "active": [
+              "listen",
+              "route"
+            ],
+            "signals": [
+              {
+                "from": "listen",
+                "to": "route",
+                "label": "匹配 URI",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "route": "匹配 /api/"
+            }
+          },
+          {
+            "title": "反向代理",
+            "caption": "proxy_pass 将请求发给配置的上游地址；不是所有 URI 都向同一应用转发。",
+            "active": [
+              "route",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "route",
+                "to": "app",
+                "label": "上游 HTTP 请求",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "执行订单查询",
+              "file": "未访问"
+            }
+          },
+          {
+            "title": "响应返回",
+            "caption": "Nginx 把上游响应转给客户端，同时可记录状态、请求和上游耗时。",
+            "active": [
+              "app",
+              "listen",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "app",
+                "to": "listen",
+                "label": "200 + JSON",
+                "kind": "data"
+              },
+              {
+                "from": "listen",
+                "to": "client",
+                "label": "HTTP 响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "listen": "代理完成"
+            },
+            "metric": {
+              "name": "上游耗时",
+              "value": "0.04",
+              "unit": "s",
+              "meaning": "教学时延"
+            }
+          }
+        ]
+      },
+      {
+        "id": "static",
+        "label": "访问 /assets/logo.png",
+        "frames": [
+          {
+            "title": "读取另一条 URI",
+            "caption": "同一个入口收到静态资源请求。",
+            "active": [
+              "client",
+              "listen"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "listen",
+                "label": "GET /assets/logo.png",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "listen": "读取 URI"
+            }
+          },
+          {
+            "title": "本地文件规则",
+            "caption": "location /assets/ 匹配静态目录，不选择 API 上游。",
+            "active": [
+              "listen",
+              "route"
+            ],
+            "signals": [
+              {
+                "from": "listen",
+                "to": "route",
+                "label": "路径匹配",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "route": "静态目录",
+              "app": "未调用"
+            }
+          },
+          {
+            "title": "读取静态文件",
+            "caption": "Nginx 读取匹配文件；具体目录映射与权限由配置决定。",
+            "active": [
+              "route",
+              "file"
+            ],
+            "signals": [
+              {
+                "from": "route",
+                "to": "file",
+                "label": "读取文件",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "file": "存在"
+            }
+          },
+          {
+            "title": "返回静态响应",
+            "caption": "文件直接返回，不需要应用服务器生成响应。",
+            "active": [
+              "file",
+              "listen",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "file",
+                "to": "listen",
+                "label": "文件内容",
+                "kind": "data"
+              },
+              {
+                "from": "listen",
+                "to": "client",
+                "label": "200 + 图片",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "app": "未调用",
+              "listen": "文件响应"
+            }
+          }
+        ]
+      },
+      {
+        "id": "upstream-down",
+        "label": "API 上游不可连接",
+        "frames": [
+          {
+            "title": "匹配 API 路径",
+            "caption": "Nginx 可以接收正常入口请求，但这不保证上游可达。",
+            "active": [
+              "client",
+              "route"
+            ],
+            "signals": [
+              {
+                "from": "client",
+                "to": "route",
+                "label": "/api/orders",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "listen": "正常运行",
+              "route": "匹配 API"
+            }
+          },
+          {
+            "title": "连接上游失败",
+            "caption": "上游进程退出或端口错误，此例连接被拒绝。",
+            "active": [
+              "route",
+              "app"
+            ],
+            "signals": [
+              {
+                "from": "route",
+                "to": "app",
+                "label": "连接被拒绝",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "app": "不可连接"
+            }
+          },
+          {
+            "title": "代理错误",
+            "caption": "本例 Nginx 返回 502；不同错误与超时可能有其他状态码。",
+            "active": [
+              "listen",
+              "client"
+            ],
+            "signals": [
+              {
+                "from": "listen",
+                "to": "client",
+                "label": "502 Bad Gateway",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "listen": "记录 upstream 错误"
+            },
+            "metric": {
+              "name": "HTTP 状态",
+              "value": "502",
+              "unit": "code",
+              "meaning": "代理未获得有效上游响应"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "elb",
+      "left": "Nginx 是自行运行的进程，按 URL、Host 等处理静态文件和反向代理。",
+      "right": "ELB 是托管入口及后端分发服务，也可按产品能力做七层规则。",
+      "decision": "常见 ELB → ECS 上 Nginx → 应用；两者部分重叠，非彼此必需。"
+    },
+    "source": "https://nginx.org/en/docs/http/ngx_http_proxy_module.html"
+  },
+  "app": {
+    "title": "应用：订单请求怎样从线程走到连接池？",
+    "nodes": [
+      {
+        "id": "in",
+        "label": "入口请求",
+        "kind": "network",
+        "x": 12,
+        "y": 50
+      },
+      {
+        "id": "logic",
+        "label": "订单处理进程",
+        "kind": "process",
+        "x": 36,
+        "y": 50
+      },
+      {
+        "id": "pool",
+        "label": "DB 连接池",
+        "kind": "queue",
+        "x": 61,
+        "y": 50
+      },
+      {
+        "id": "db",
+        "label": "数据库",
+        "kind": "data",
+        "x": 88,
+        "y": 50
+      },
+      {
+        "id": "cache",
+        "label": "Redis 缓存",
+        "kind": "data",
+        "x": 61,
+        "y": 15
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "缓存未命中，DB 正常",
+        "frames": [
+          {
+            "title": "校验与执行业务",
+            "caption": "入口将订单请求交给应用；工作线程或异步任务开始处理。",
+            "active": [
+              "in",
+              "logic"
+            ],
+            "signals": [
+              {
+                "from": "in",
+                "to": "logic",
+                "label": "订单请求",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "logic": "校验参数"
+            }
+          },
+          {
+            "title": "查询缓存",
+            "caption": "应用访问 Redis；本次未命中，由应用决定回源。",
+            "active": [
+              "logic",
+              "cache"
+            ],
+            "signals": [
+              {
+                "from": "logic",
+                "to": "cache",
+                "label": "查找订单",
+                "kind": "data"
+              },
+              {
+                "from": "cache",
+                "to": "logic",
+                "label": "MISS",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "cache": "未命中"
+            }
+          },
+          {
+            "title": "获取连接并查询",
+            "caption": "应用从连接池借用一条连接发送 SQL，池管理等待和复用。",
+            "active": [
+              "logic",
+              "pool",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "logic",
+                "to": "pool",
+                "label": "借用连接",
+                "kind": "control"
+              },
+              {
+                "from": "pool",
+                "to": "db",
+                "label": "查询请求",
+                "kind": "data"
+              },
+              {
+                "from": "db",
+                "to": "pool",
+                "label": "结果",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "pool": "1 条连接被借用",
+              "db": "成功"
+            }
+          },
+          {
+            "title": "归还与响应",
+            "caption": "业务处理完毕后归还连接，并按策略回填缓存。",
+            "active": [
+              "logic",
+              "pool",
+              "cache",
+              "in"
+            ],
+            "signals": [
+              {
+                "from": "logic",
+                "to": "pool",
+                "label": "归还连接",
+                "kind": "control"
+              },
+              {
+                "from": "logic",
+                "to": "cache",
+                "label": "回填",
+                "kind": "data"
+              },
+              {
+                "from": "logic",
+                "to": "in",
+                "label": "响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "pool": "连接可复用",
+              "logic": "请求完成"
+            }
+          }
+        ]
+      },
+      {
+        "id": "pool-wait",
+        "label": "应用池耗尽，DB 尚有余量",
+        "frames": [
+          {
+            "title": "多请求并发",
+            "caption": "应用仍在运行，但本池 10 条连接全部借出。",
+            "active": [
+              "in",
+              "logic",
+              "pool"
+            ],
+            "signals": [
+              {
+                "from": "in",
+                "to": "logic",
+                "label": "新订单请求",
+                "kind": "data"
+              },
+              {
+                "from": "logic",
+                "to": "pool",
+                "label": "申请连接",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "pool": "10 / 10 已借出",
+              "db": "尚有连接余量"
+            },
+            "metric": {
+              "name": "应用池占用",
+              "value": "10 / 10",
+              "unit": "连接",
+              "meaning": "与数据库最大连接数不是同一个概念"
+            }
+          },
+          {
+            "title": "进入等待",
+            "caption": "还没拿到池中连接，应用的新请求不能立刻发送 SQL。",
+            "active": [
+              "logic",
+              "pool"
+            ],
+            "signals": [
+              {
+                "from": "logic",
+                "to": "pool",
+                "label": "排队等待",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "logic": "等待",
+              "pool": "新增等待者"
+            }
+          },
+          {
+            "title": "到达等待超时",
+            "caption": "本例没有连接归还，等待超过应用配置的限制并报错。",
+            "active": [
+              "pool",
+              "logic",
+              "in"
+            ],
+            "signals": [
+              {
+                "from": "pool",
+                "to": "logic",
+                "label": "获取连接超时",
+                "kind": "blocked"
+              },
+              {
+                "from": "logic",
+                "to": "in",
+                "label": "请求失败",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "logic": "获取连接失败",
+              "db": "未收到这次查询"
+            }
+          },
+          {
+            "title": "分辨瓶颈",
+            "caption": "看应用等待时间与已借出数，并检查 DB 活跃与慢查询；不可直接认定 DB 上限耗尽。",
+            "active": [
+              "pool",
+              "db"
+            ],
+            "signals": [
+              {
+                "from": "pool",
+                "to": "db",
+                "label": "核对 DB 状态",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "pool": "等待升高",
+              "db": "需要进一步核查"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "nginx",
+      "left": "应用执行订单逻辑、读写缓存及数据库。",
+      "right": "Nginx 匹配请求并向上游转发，亦可直接响应静态文件。",
+      "decision": "需要新业务逻辑就改应用；入口规则或代理故障优先查 Nginx。"
+    },
+    "source": "https://prometheus.io/docs/practices/instrumentation/"
+  },
+  "container": {
+    "title": "容器：共享内核，但进程为什么能看到不同环境？",
+    "nodes": [
+      {
+        "id": "image",
+        "label": "镜像",
+        "kind": "storage",
+        "x": 12,
+        "y": 46
+      },
+      {
+        "id": "runtime",
+        "label": "容器运行时",
+        "kind": "process",
+        "x": 37,
+        "y": 46
+      },
+      {
+        "id": "proc",
+        "label": "容器应用进程",
+        "kind": "process",
+        "x": 62,
+        "y": 46
+      },
+      {
+        "id": "kernel",
+        "label": "宿主机内核",
+        "kind": "compute",
+        "x": 88,
+        "y": 46
+      },
+      {
+        "id": "limit",
+        "label": "命名空间 / cgroup",
+        "kind": "config",
+        "x": 63,
+        "y": 82
+      }
+    ],
+    "variants": [
+      {
+        "id": "normal",
+        "label": "从镜像启动一个运行实例",
+        "frames": [
+          {
+            "title": "选取镜像",
+            "caption": "镜像包含程序及其用户态依赖，不等于已经在运行的进程。",
+            "active": [
+              "image",
+              "runtime"
+            ],
+            "signals": [
+              {
+                "from": "image",
+                "to": "runtime",
+                "label": "读取镜像",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "image": "静态模板"
+            }
+          },
+          {
+            "title": "建立隔离和限制",
+            "caption": "运行时让内核创建所需命名空间与 cgroup，并准备文件系统视图。",
+            "active": [
+              "runtime",
+              "limit",
+              "kernel"
+            ],
+            "signals": [
+              {
+                "from": "runtime",
+                "to": "kernel",
+                "label": "创建环境",
+                "kind": "control"
+              },
+              {
+                "from": "kernel",
+                "to": "limit",
+                "label": "配置隔离与限制",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "limit": "资源视图已配置"
+            }
+          },
+          {
+            "title": "运行用户态进程",
+            "caption": "应用在隔离环境中运行，通过系统调用使用共享宿主机内核。",
+            "active": [
+              "runtime",
+              "proc",
+              "kernel"
+            ],
+            "signals": [
+              {
+                "from": "runtime",
+                "to": "proc",
+                "label": "启动",
+                "kind": "control"
+              },
+              {
+                "from": "proc",
+                "to": "kernel",
+                "label": "系统调用",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "proc": "已运行",
+              "kernel": "共享内核"
+            }
+          },
+          {
+            "title": "访问资源",
+            "caption": "内核按 cgroup 约束资源使用；挂载外部持久卷可独立保存数据。",
+            "active": [
+              "proc",
+              "limit",
+              "kernel"
+            ],
+            "signals": [
+              {
+                "from": "proc",
+                "to": "kernel",
+                "label": "请求 CPU / 内存",
+                "kind": "control"
+              },
+              {
+                "from": "limit",
+                "to": "kernel",
+                "label": "资源约束",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "proc": "正常执行",
+              "limit": "配额未耗尽"
+            }
+          }
+        ]
+      },
+      {
+        "id": "throttle",
+        "label": "宿主机还有 CPU，但容器被节流",
+        "frames": [
+          {
+            "title": "示例 CPU 上限",
+            "caption": "应用在普通 Linux CPU 配额限制下运行，和整机空闲量是不同问题。",
+            "active": [
+              "proc",
+              "limit",
+              "kernel"
+            ],
+            "signals": [
+              {
+                "from": "limit",
+                "to": "kernel",
+                "label": "例：0.5 核配额",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "limit": "0.5 核等效上限"
+            },
+            "metric": {
+              "name": "CPU limit",
+              "value": "0.5",
+              "unit": "core",
+              "meaning": "教学配额"
+            }
+          },
+          {
+            "title": "持续计算",
+            "caption": "容器消耗完当前周期 CPU 配额，线程仍有运行需求。",
+            "active": [
+              "proc",
+              "kernel"
+            ],
+            "signals": [
+              {
+                "from": "proc",
+                "to": "kernel",
+                "label": "请求执行",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "proc": "CPU 需求持续",
+              "limit": "当前周期额度用尽"
+            }
+          },
+          {
+            "title": "等待下一周期",
+            "caption": "内核暂时节流该组执行；即使宿主机仍有空闲 CPU 也可能发生。",
+            "active": [
+              "kernel",
+              "proc"
+            ],
+            "signals": [
+              {
+                "from": "kernel",
+                "to": "proc",
+                "label": "暂时节流",
+                "kind": "blocked"
+              }
+            ],
+            "states": {
+              "proc": "等待配额恢复"
+            }
+          },
+          {
+            "title": "配额补充与排查",
+            "caption": "下一周期继续运行。看节流增量、CPU 限额和业务延迟，不只看整机 CPU。",
+            "active": [
+              "kernel",
+              "proc",
+              "limit"
+            ],
+            "signals": [
+              {
+                "from": "kernel",
+                "to": "limit",
+                "label": "刷新周期额度",
+                "kind": "control"
+              },
+              {
+                "from": "kernel",
+                "to": "proc",
+                "label": "允许执行",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "proc": "恢复运行",
+              "limit": "下一周期"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "ecs1",
+      "left": "容器是共享宿主内核的隔离进程环境。",
+      "right": "ECS 是带独立客户机 OS 的虚拟机。",
+      "decision": "容器可运行在 ECS 上；需要不同内核或独立虚拟硬件时使用 VM。"
+    },
+    "source": "https://docs.docker.com/learn/content/what-is-a-container/"
+  },
+  "k8s": {
+    "title": "Kubernetes：谁维持副本数，谁负责请求转发？",
+    "nodes": [
+      {
+        "id": "deploy",
+        "label": "Deployment / RS",
+        "kind": "config",
+        "x": 12,
+        "y": 20
+      },
+      {
+        "id": "scheduler",
+        "label": "调度器",
+        "kind": "ops",
+        "x": 40,
+        "y": 20
+      },
+      {
+        "id": "service",
+        "label": "Service",
+        "kind": "network",
+        "x": 12,
+        "y": 76
+      },
+      {
+        "id": "p1",
+        "label": "Pod-1 / Node A",
+        "kind": "compute",
+        "x": 68,
+        "y": 28
+      },
+      {
+        "id": "p2",
+        "label": "Pod-2 / Node B",
+        "kind": "compute",
+        "x": 88,
+        "y": 76
+      }
+    ],
+    "variants": [
+      {
+        "id": "scale",
+        "label": "从 1 个副本扩容到 2 个",
+        "frames": [
+          {
+            "title": "声明期望",
+            "caption": "Deployment 调整副本目标，通过 ReplicaSet 控制器维持目标。",
+            "active": [
+              "deploy",
+              "p1"
+            ],
+            "signals": [
+              {
+                "from": "deploy",
+                "to": "p1",
+                "label": "现有 1 就绪副本",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "deploy": "期望 2",
+              "p1": "Ready",
+              "p2": "尚未创建"
+            },
+            "metric": {
+              "name": "期望副本数",
+              "value": "2",
+              "unit": "个",
+              "meaning": "还未完成扩容"
+            }
+          },
+          {
+            "title": "控制器创建 Pod、调度器安排节点",
+            "caption": "控制器补建 Pod-2，调度器将它绑定到满足约束的节点。",
+            "active": [
+              "deploy",
+              "scheduler",
+              "p2"
+            ],
+            "signals": [
+              {
+                "from": "deploy",
+                "to": "p2",
+                "label": "创建 Pod 对象",
+                "kind": "control"
+              },
+              {
+                "from": "scheduler",
+                "to": "p2",
+                "label": "绑定节点",
+                "kind": "control"
+              }
+            ],
+            "states": {
+              "p2": "容器启动中"
+            }
+          },
+          {
+            "title": "就绪探测通过",
+            "caption": "节点上的 kubelet 判定容器就绪，EndpointSlice 控制器反映可用后端。",
+            "active": [
+              "p2",
+              "service"
+            ],
+            "signals": [
+              {
+                "from": "p2",
+                "to": "service",
+                "label": "就绪后端条件更新",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "p1": "Ready",
+              "p2": "Ready",
+              "service": "2 个就绪端点"
+            }
+          },
+          {
+            "title": "数据平面访问",
+            "caption": "Service 稳定入口关联两个就绪后端；此请求示例被转发至 Pod-2，控制器不在请求路径。",
+            "active": [
+              "service",
+              "p2"
+            ],
+            "signals": [
+              {
+                "from": "service",
+                "to": "p2",
+                "label": "新请求",
+                "kind": "data"
+              },
+              {
+                "from": "p2",
+                "to": "service",
+                "label": "响应",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "deploy": "目标满足",
+              "service": "2 个可用端点"
+            },
+            "metric": {
+              "name": "就绪副本",
+              "value": "2",
+              "unit": "个",
+              "meaning": "示意已达到目标"
+            }
+          }
+        ]
+      },
+      {
+        "id": "readiness-fail",
+        "label": "Pod Running 但 NotReady",
+        "frames": [
+          {
+            "title": "两个副本已运行",
+            "caption": "两者均运行，原先都能接收新请求。",
+            "active": [
+              "p1",
+              "p2",
+              "service"
+            ],
+            "signals": [
+              {
+                "from": "service",
+                "to": "p1",
+                "label": "可用端点",
+                "kind": "check"
+              },
+              {
+                "from": "service",
+                "to": "p2",
+                "label": "可用端点",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "deploy": "期望 2",
+              "p1": "Ready",
+              "p2": "Ready",
+              "service": "2 个端点"
+            }
+          },
+          {
+            "title": "Pod-1 探针失败",
+            "caption": "容器进程还在，readiness 失败通常意味着该 Pod 暂不适合接流。",
+            "active": [
+              "p1",
+              "service"
+            ],
+            "signals": [
+              {
+                "from": "p1",
+                "to": "service",
+                "label": "未就绪条件",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "p1": "Running / NotReady",
+              "p2": "Ready",
+              "service": "1 个就绪端点"
+            }
+          },
+          {
+            "title": "新流量避开未就绪 Pod",
+            "caption": "普通 Service 数据平面在状态同步后不再向未就绪 Pod 分配新请求，已有连接可能不同。",
+            "active": [
+              "service",
+              "p2"
+            ],
+            "signals": [
+              {
+                "from": "service",
+                "to": "p1",
+                "label": "避免新分配",
+                "kind": "blocked"
+              },
+              {
+                "from": "service",
+                "to": "p2",
+                "label": "新请求",
+                "kind": "data"
+              }
+            ],
+            "states": {
+              "p1": "未就绪",
+              "p2": "处理请求"
+            }
+          },
+          {
+            "title": "恢复就绪或另行调谐",
+            "caption": "仅 readiness 失败不等于创建新 Pod；本例探针恢复后重新加入就绪端点。",
+            "active": [
+              "p1",
+              "service",
+              "deploy"
+            ],
+            "signals": [
+              {
+                "from": "p1",
+                "to": "service",
+                "label": "Ready 恢复",
+                "kind": "check"
+              },
+              {
+                "from": "deploy",
+                "to": "p1",
+                "label": "副本数量仍满足",
+                "kind": "check"
+              }
+            ],
+            "states": {
+              "p1": "Ready",
+              "service": "2 个就绪端点"
+            },
+            "metric": {
+              "name": "就绪端点",
+              "value": "2",
+              "unit": "个",
+              "meaning": "状态已恢复"
+            }
+          }
+        ]
+      }
+    ],
+    "comparison": {
+      "relatedId": "container",
+      "left": "Kubernetes 协调节点、Pod 期望状态及访问入口。",
+      "right": "容器是运行时隔离的应用进程环境，可由 Pod 管理。",
+      "decision": "单机可直接运行容器；多节点部署、滚动更新和副本调谐常用 Kubernetes。"
+    },
+    "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+  }
+}
