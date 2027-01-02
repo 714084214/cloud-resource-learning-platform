@@ -1,0 +1,1085 @@
+{
+  "user": {
+    "analogy": "浏览器像顾客，先查商店地址，再和商店建立通话，最后发送订单；用户本人不是云网络节点。",
+    "mechanism": [
+      {
+        "title": "输入网址",
+        "explanation": "例如打开 https://shop.example.com/order/7，浏览器提取方案、域名和路径；本地缓存可能省略实际网络请求。"
+      },
+      {
+        "title": "解析与连接",
+        "explanation": "获得地址后，按协商的协议建立连接。HTTPS 可以基于 TCP+TLS，也可用 QUIC 承载 HTTP/3；不是每次点击都要新建连接。"
+      },
+      {
+        "title": "请求与呈现",
+        "explanation": "浏览器发送 HTTP 请求、读取响应，解析 HTML 并发起必要的图片/脚本请求；可能跨多个域名。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "URL",
+        "explanation": "标识资源位置及访问协议；域名不等同于整条 URL。"
+      },
+      {
+        "term": "TLS",
+        "explanation": "保护传输并核验服务端身份，不证明应用业务正确。"
+      },
+      {
+        "term": "HTTP 状态码",
+        "explanation": "例如 200、404、503，表示协议层响应结果。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "URL/端口",
+        "explanation": "HTTPS 常用 443，但也能配置其他端口。"
+      },
+      {
+        "name": "客户端缓存/代理",
+        "explanation": "浏览器可能使用本地缓存、企业代理或已有连接。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "整个网站打不开",
+        "check": "先区分本机网络、DNS、连接/TLS 与 HTTP 响应阶段；用其他网络/设备交叉验证。"
+      },
+      {
+        "symptom": "首页正常但接口失败",
+        "check": "浏览器 Network 面板确认请求 URL、响应码和耗时，避免把业务 4xx 当断网。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "TTFB",
+        "unit": "ms",
+        "meaning": "客户端观察从发起请求到首字节到达的用时，需注明工具定义。"
+      },
+      {
+        "name": "请求完成耗时",
+        "unit": "ms",
+        "meaning": "浏览器请求端到端耗时，可能包含多段连接时间。"
+      }
+    ],
+    "misconception": "每次访问不一定经过完整新建网络连接，可能命中浏览器/CDN 缓存。",
+    "quiz": {
+      "question": "浏览器得到 HTTP 404，这至少说明什么？",
+      "choices": [
+        "DNS 必然错误",
+        "收到了某个 HTTP 响应",
+        "数据库一定挂了"
+      ],
+      "answer": 1,
+      "explanation": "HTTP 响应已返回，但真实源站是否收到请求还要检查代理和缓存。"
+    },
+    "sources": [
+      {
+        "title": "MDN Web 工作机制",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn_web_development/Getting_started/Web_standards/How_the_web_works"
+      },
+      {
+        "title": "MDN HTTP",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP"
+      }
+    ]
+  },
+  "dns": {
+    "analogy": "DNS 像带缓存的通讯录：查询服务地址，而不是替你传送订单。",
+    "mechanism": [
+      {
+        "title": "客户端查缓存",
+        "explanation": "设备/浏览器请求 shop.example.com 的 A 或 AAAA 地址，已有记录未过期时可直接使用。"
+      },
+      {
+        "title": "递归解析",
+        "explanation": "递归解析器缓存未命中时按 DNS 层级获得权威答案，CNAME 可能带来后续查询。"
+      },
+      {
+        "title": "缓存与建连",
+        "explanation": "把答案按 TTL 缓存，客户端再独立连接该地址，如虚构 203.0.113.10。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "A/AAAA",
+        "explanation": "分别指向 IPv4/IPv6 地址。"
+      },
+      {
+        "term": "CNAME",
+        "explanation": "名字到另一个名字的映射。"
+      },
+      {
+        "term": "TTL",
+        "explanation": "记录可缓存秒数；不代表全球切换完成时间。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "记录类型和值",
+        "explanation": "按服务入口选择 A、AAAA 或 CNAME；云厂商可能有别名扩展。"
+      },
+      {
+        "name": "TTL",
+        "explanation": "例如 60 秒，缩短可加快新查询更新但增加查询负载。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "部分用户仍到旧地址",
+        "check": "比较不同递归解析器结果及剩余 TTL；核对权威记录。"
+      },
+      {
+        "symptom": "NXDOMAIN/SERVFAIL",
+        "check": "分别检查名称是否存在、权威服务/委派与解析器错误。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "DNS 查询量",
+        "unit": "次/统计窗口",
+        "meaning": "观察解析器或权威服务请求规模，不能等同网页请求数。"
+      },
+      {
+        "name": "解析时延",
+        "unit": "ms",
+        "meaning": "从客户端或探针观察 DNS 查询耗时。"
+      }
+    ],
+    "misconception": "DNS 并不转发后续 HTTP 流量。",
+    "quiz": {
+      "question": "DNS 已改新地址，部分用户仍连接旧地址，最先考虑？",
+      "choices": [
+        "TTL 缓存",
+        "所有新服务器磁盘满",
+        "必须重启所有 ELB"
+      ],
+      "answer": 0,
+      "explanation": "解析器可能仍持有未过期的旧答案。"
+    },
+    "sources": [
+      {
+        "title": "AWS Route 53 DNS 最佳实践",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/best-practices-dns.html"
+      },
+      {
+        "title": "AWS Resolver 监控",
+        "url": "https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/monitoring-resolver-with-cloudwatch.html"
+      }
+    ]
+  },
+  "eip": {
+    "analogy": "EIP 像可重新登记给门店的公网门牌，而非处理订单的柜台。",
+    "mechanism": [
+      {
+        "title": "申请公网地址",
+        "explanation": "从云厂商申请可保留公网 IP；区域、地址池与计费边界依平台。"
+      },
+      {
+        "title": "关联目标",
+        "explanation": "例如把虚构 203.0.113.10 绑定某入口或网卡；支持对象依产品，有些 ELB 使用托管 DNS 而非 EIP。"
+      },
+      {
+        "title": "网络映射与响应",
+        "explanation": "网络系统按绑定处理入站/出站映射。目标还须满足路由、安全规则与监听条件。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "公网 IPv4",
+        "explanation": "可从公网路由的地址；不同厂商 EIP 与普通公网地址的保留/绑定方式不同。"
+      },
+      {
+        "term": "绑定",
+        "explanation": "指定 EIP 对应资源；重绑不保证已有 TCP 连接继续。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "关联对象",
+        "explanation": "网卡、实例、公网 NAT 或某类 ELB，按产品支持选择。"
+      },
+      {
+        "name": "带宽/计费模式",
+        "explanation": "一些云按绑定带宽或流量计费，AWS EIP 则是公网 IPv4 地址费用等组合，具体看文档。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "绑定后仍超时",
+        "check": "检查地址是否绑定正确、目标端口是否监听、路由与安全规则。"
+      },
+      {
+        "symptom": "切换后旧连接断开",
+        "check": "核对新关联和前后端会话；预期旧连接可能需要重建。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "公网带宽",
+        "unit": "bit/s",
+        "meaning": "从关联端点或云监控取得，地址资源不一定单独提供流量指标。"
+      },
+      {
+        "name": "公网流量",
+        "unit": "B/统计窗口",
+        "meaning": "根据入/出方向与计费产品观察；不要把 IP 本身当应用负载。"
+      }
+    ],
+    "misconception": "EIP 不是 HTTP 反向代理，绑定也不自动开放所有端口。",
+    "quiz": {
+      "question": "EIP 已配置，但端口不通，最合理检查？",
+      "choices": [
+        "只查 EIP 数字格式",
+        "检查绑定、路由、策略和目标监听",
+        "删除全部安全规则"
+      ],
+      "answer": 1,
+      "explanation": "公网地址只是可达性条件之一；不能据此跳过其他检查。"
+    },
+    "sources": [
+      {
+        "title": "AWS Elastic IP",
+        "url": "https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/elastic-ip-addresses-eip.html"
+      },
+      {
+        "title": "AWS Internet Gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
+      }
+    ]
+  },
+  "elb": {
+    "analogy": "ELB 像接待窗口：顾客只到总入口，窗口按规则安排健康柜台服务。",
+    "mechanism": [
+      {
+        "title": "接收请求/连接",
+        "explanation": "监听器接收 TCP/HTTP 等支持协议；若选择 HTTPS 终止则处理该段 TLS。"
+      },
+      {
+        "title": "选择后端",
+        "explanation": "例如按 /orders 路径选订单目标组；四层与七层的规则不同。健康检查通常决定新流量可用目标。"
+      },
+      {
+        "title": "转发与响应",
+        "explanation": "按所选目标传输数据，反向代理模式由入口维护客户端与后端连接。健康检查全失败时行为依产品，不能保证必然停止转发。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "监听器",
+        "explanation": "前端协议和端口及相关规则。"
+      },
+      {
+        "term": "目标组",
+        "explanation": "由可选后端构成，配置端口和检查。"
+      },
+      {
+        "term": "健康检查",
+        "explanation": "独立探测目标是否符合健康条件，不能替代全业务成功验证。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "监听器规则",
+        "explanation": "例 HTTPS:443 → 订单目标组 8080；明确证书和转发协议。"
+      },
+      {
+        "name": "健康检查",
+        "explanation": "例 /health、间隔、超时、成功/失败次数条件；按应用实际响应确定。"
+      },
+      {
+        "name": "负载分发/会话保持",
+        "explanation": "按产品选择算法和会话粘性；重试与跨区策略依具体服务。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "入口 502/503",
+        "check": "先区分 ELB 自身错误和目标返回，核对目标健康、后端端口、协议和日志。"
+      },
+      {
+        "symptom": "流量偏向少量目标",
+        "check": "核查会话保持、长连接、目标健康以及跨区分发规则。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "HealthyHostCount",
+        "unit": "个",
+        "meaning": "AWS ALB 健康目标数量，按维度观察。"
+      },
+      {
+        "name": "TargetResponseTime",
+        "unit": "s",
+        "meaning": "AWS ALB 目标处理直到开始响应的时延；结合百分位。"
+      },
+      {
+        "name": "HTTPCode_ELB_5XX_Count",
+        "unit": "次/统计窗口",
+        "meaning": "AWS ALB 自身产生的 5xx，与目标 5xx 区分。"
+      }
+    ],
+    "misconception": "ELB 不是应用实例；有健康检查也不代表实际每个请求都能成功。",
+    "quiz": {
+      "question": "目标 A 不健康，B 健康；通常应观察什么？",
+      "choices": [
+        "新请求是否转到 B",
+        "DNS 必须改为 RDS",
+        "EIP 自动删除"
+      ],
+      "answer": 0,
+      "explanation": "健康检查影响新流量选择，已有连接和全不健康行为仍依产品。"
+    },
+    "sources": [
+      {
+        "title": "AWS ALB CloudWatch 指标",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-cloudwatch-metrics.html"
+      },
+      {
+        "title": "AWS NLB 说明",
+        "url": "https://docs.aws.amazon.com/elasticloadbalancing/latest/network/network-load-balancers.html"
+      }
+    ]
+  },
+  "vpc": {
+    "analogy": "VPC 像一张可管理的园区网络地图：规划地址和连接规则，不是一台接收所有请求的机器。",
+    "mechanism": [
+      {
+        "title": "规划地址",
+        "explanation": "例如 10.0.0.0/16 作为 VPC IPv4 范围，避免与需互联的网络重叠。"
+      },
+      {
+        "title": "划分地址空间",
+        "explanation": "创建子网，并结合区域/可用区部署应用与数据节点。VPC 与可用区的具体作用域按云平台。"
+      },
+      {
+        "title": "定义可达性",
+        "explanation": "通过路由表、网关/对等或专线等定义网络路径；安全组/NACL 决定允许什么流量。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "CIDR",
+        "explanation": "地址前缀和掩码长度，例如 /16。"
+      },
+      {
+        "term": "私网互联",
+        "explanation": "通过云互联服务建立网络路径，不能假设不同 VPC 自动互通。"
+      },
+      {
+        "term": "路由与访问控制",
+        "explanation": "两类配置分别处理路径选择和允许范围。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "CIDR",
+        "explanation": "为增长及其他网络互联预留空间。"
+      },
+      {
+        "name": "DNS 设置",
+        "explanation": "核对云内部解析、私有域及自定义 DNS。"
+      },
+      {
+        "name": "连接方式",
+        "explanation": "公网、NAT、端点、对等或企业连接按需求设计。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "跨 VPC 私网不通",
+        "check": "先核对 CIDR 重叠、互联状态和双向路由，再查访问策略。"
+      },
+      {
+        "symptom": "节点创建失败",
+        "check": "检查子网剩余地址、配额与所在区域。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "流日志接受/拒绝记录",
+        "unit": "条/统计窗口",
+        "meaning": "基于网卡流日志聚合，不是 VPC 专有请求计数。"
+      },
+      {
+        "name": "子网剩余地址",
+        "unit": "个",
+        "meaning": "从子网配置或地址管理系统汇总资源余量。"
+      }
+    ],
+    "misconception": "VPC 是逻辑网络范围，不是必经的转发代理；不同厂商区域作用域并非完全一致。",
+    "quiz": {
+      "question": "创建两个 VPC 后，能否直接访问对方私网？",
+      "choices": [
+        "总能",
+        "不能假设，需建立可达路径和策略",
+        "只需同名子网"
+      ],
+      "answer": 1,
+      "explanation": "不同网络通常隔离，需明确互联、路由及访问策略。"
+    },
+    "sources": [
+      {
+        "title": "AWS VPC 工作方式",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html"
+      },
+      {
+        "title": "AWS VPC 规划",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-getting-started.html"
+      }
+    ]
+  },
+  "subnet": {
+    "analogy": "子网像园区内划出的地址街区，为设备分配地址并组合路由规则。",
+    "mechanism": [
+      {
+        "title": "划 CIDR",
+        "explanation": "例如从 10.0.0.0/16 中划 10.0.1.0/24 作为应用子网，不能与同 VPC 其他子网重叠。"
+      },
+      {
+        "title": "部署资源",
+        "explanation": "在支持的 AZ/范围内创建网卡，分配子网 IP；厂商保留部分地址。"
+      },
+      {
+        "title": "关联路由",
+        "explanation": "例应用子网默认路由指向 NAT，数据子网没有公网默认路由；并检查子网级与网卡级访问控制。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "私有 IP",
+        "explanation": "子网内分配的内网地址。"
+      },
+      {
+        "term": "公有子网",
+        "explanation": "AWS 中指有通向 IGW 路由的子网，不代表所有设备自动公开。"
+      },
+      {
+        "term": "地址余量",
+        "explanation": "可分配 IP 不等于 CIDR 数量，需扣除厂商保留及已占用。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "子网 CIDR",
+        "explanation": "考虑可分配容量及增长。"
+      },
+      {
+        "name": "AZ / 路由表",
+        "explanation": "选择部署故障域和出入路径。"
+      },
+      {
+        "name": "公网自动分配",
+        "explanation": "平台可能支持新网卡自动分配公网 IP，依需求关闭或启用。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "扩容无地址",
+        "check": "先查 Available IP 与占用实例/网卡。"
+      },
+      {
+        "symptom": "同一子网某实例无法访问",
+        "check": "检查网卡地址、关联策略与应用监听；不要只改路由。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "可分配地址",
+        "unit": "个",
+        "meaning": "控制面报告的当前余量。"
+      },
+      {
+        "name": "子网地址利用率",
+        "unit": "%",
+        "meaning": "已占用可分配地址/总可分配地址，口径以厂商为准。"
+      }
+    ],
+    "misconception": "公有子网不等于所有资源都已经可以从公网访问。",
+    "quiz": {
+      "question": "/24 子网的实例能直接公网访问吗？",
+      "choices": [
+        "必然能",
+        "必然不能",
+        "还要看网关路由、公网地址及访问控制"
+      ],
+      "answer": 2,
+      "explanation": "CIDR 只表达地址范围，公网可达需多个条件。"
+    },
+    "sources": [
+      {
+        "title": "AWS VPC Subnets",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/configure-subnets.html"
+      },
+      {
+        "title": "AWS Internet Gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
+      }
+    ]
+  },
+  "route": {
+    "analogy": "路由表像按地址段查找出口的指路簿，而非流量必须通过的一台服务器。",
+    "mechanism": [
+      {
+        "title": "匹配目的地址",
+        "explanation": "例如 10.0.2.7 落在 10.0.0.0/16，也能匹配默认 0.0.0.0/0。"
+      },
+      {
+        "title": "选择路由",
+        "explanation": "一般优先最长匹配前缀，即更具体的 10.0.0.0/16；同长度时规则按云产品。"
+      },
+      {
+        "title": "确定下一跳",
+        "explanation": "按目标转至本地网络、IGW、NAT、互联或其他受支持接口，并考虑回程路径。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "CIDR 前缀",
+        "explanation": "如 /24 比 /16 更具体。"
+      },
+      {
+        "term": "下一跳",
+        "explanation": "路由目标表示下一段处理对象。"
+      },
+      {
+        "term": "默认路由",
+        "explanation": "0.0.0.0/0 等匹配其余目的地址，不直接代表互联网。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "目的网段",
+        "explanation": "尽量准确指定可达的 CIDR。"
+      },
+      {
+        "name": "目标",
+        "explanation": "指向可用网关、连接等；需在正确子网关联。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "只到某网段失败",
+        "check": "查命中路由及目标健康；注意覆盖默认路由的更具体前缀。"
+      },
+      {
+        "symptom": "单向通讯",
+        "check": "检查回程路径、非对称路由与双方过滤规则。"
+      }
+    ],
+    "metrics": [],
+    "misconception": "路由表本身不是直接承载业务的设备，通常无独立请求时延指标，需看所选下一跳和端点。",
+    "quiz": {
+      "question": "两条路由 /16 和 /24 都匹配目标，通常选哪条？",
+      "choices": [
+        "/16",
+        "/24",
+        "按录入时间"
+      ],
+      "answer": 1,
+      "explanation": "更精确的最长前缀优先。"
+    },
+    "sources": [
+      {
+        "title": "AWS 子网路由表",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/subnet-route-tables.html"
+      }
+    ]
+  },
+  "sg": {
+    "analogy": "安全组像给特定房间门禁的白名单，关注允许的会话与返回包。",
+    "mechanism": [
+      {
+        "title": "附着到端点",
+        "explanation": "例如应用 ECS 的网卡绑定应用安全组，数据库网卡绑定数据库安全组。"
+      },
+      {
+        "title": "匹配入/出规则",
+        "explanation": "按源/目的地址或安全组引用（受支持时）、协议、端口匹配；例如仅允许应用组访问数据库 TCP 3306。"
+      },
+      {
+        "title": "跟踪连接",
+        "explanation": "AWS 等常见状态型安全组允许已建立连接的响应，不等同于能随意发起反向新连接。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "状态型",
+        "explanation": "连接被允许后，可识别相关响应流量。"
+      },
+      {
+        "term": "安全组引用",
+        "explanation": "用资源组标识而不是每个地址作为规则来源，依产品支持方向。"
+      },
+      {
+        "term": "白名单",
+        "explanation": "AWS 安全组只有允许规则，其他厂商可能存在优先级和拒绝规则。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "入站规则",
+        "explanation": "仅授权必要来源、协议和端口。"
+      },
+      {
+        "name": "出站规则",
+        "explanation": "按业务依赖限制访问；状态跟踪和平台默认行为需核对。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "目标端口超时",
+        "check": "检查来源/端口、目标安全组以及路由和服务监听；日志可能不能单独归因。"
+      },
+      {
+        "symptom": "同网络某实例通某实例不通",
+        "check": "核对其网卡实际绑定的组与来源地址。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "REJECT 流数量",
+        "unit": "条/统计窗口",
+        "meaning": "从流日志统计拒绝记录；结合 ACL、策略与配置区分原因。"
+      }
+    ],
+    "misconception": "安全组不等于专门运行的防火墙 ECS，也不能替代应用鉴权。",
+    "quiz": {
+      "question": "数据库允许应用组入站 3306，就一定能从公网访问数据库？",
+      "choices": [
+        "是",
+        "否，公网来源不匹配且还需公网路径",
+        "只需修改 DNS"
+      ],
+      "answer": 1,
+      "explanation": "允许特定来源的规则不会无条件授权公网访问。"
+    },
+    "sources": [
+      {
+        "title": "AWS VPC 基础设施安全",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/infrastructure-security.html"
+      },
+      {
+        "title": "AWS 流日志实例",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html"
+      }
+    ]
+  },
+  "nat": {
+    "analogy": "NAT 出网像共享前台电话：每个内部分机借用公网号码，对应关系记录下来以便回拨本次通话。",
+    "mechanism": [
+      {
+        "title": "发起连接",
+        "explanation": "应用私网地址 10.0.1.12 经默认路由发出 HTTPS 连接。"
+      },
+      {
+        "title": "地址/端口映射",
+        "explanation": "公网 NAT 记录连接并转换源地址/端口，按云厂商实现经过公网出口；多个内部连接可共享有限公网资源。"
+      },
+      {
+        "title": "回包转换",
+        "explanation": "响应匹配已建立映射，转回原私网地址和端口；公网 NAT 不自动允许新的外部会话。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "SNAT",
+        "explanation": "转换源地址，通常用于私网出网。"
+      },
+      {
+        "term": "DNAT",
+        "explanation": "转换目的地址；某些云 NAT 产品可显式配置端口映射，AWS managed NAT gateway 不如此暴露入口。"
+      },
+      {
+        "term": "连接映射",
+        "explanation": "区分原始与转换后的流，映射容量有限。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "SNAT 出口/地址池",
+        "explanation": "明确允许的源网络和公网出口地址。"
+      },
+      {
+        "name": "路由与区域",
+        "explanation": "私网子网将流量路由至适用 NAT，考虑 AZ 故障域/费用。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "实例不能出网",
+        "check": "确认 NAT 可用、路由目标、公网出口、源/ACL规则与目标服务。"
+      },
+      {
+        "symptom": "并发高时连接失败",
+        "check": "观察端口分配错误、活跃连接及目的地址集中程度。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "ActiveConnectionCount",
+        "unit": "个",
+        "meaning": "AWS NAT gateway 并发活跃 TCP 连接。"
+      },
+      {
+        "name": "ErrorPortAllocation",
+        "unit": "次/统计窗口",
+        "meaning": "无法分配源端口的次数，非业务 HTTP 失败数。"
+      },
+      {
+        "name": "PacketsDropCount",
+        "unit": "包/统计窗口",
+        "meaning": "NAT 丢弃报文数量，结合流量基数判断。"
+      }
+    ],
+    "misconception": "NAT 不等于 ELB；一般公共出网 NAT 不是开放公网入口的默认方式。",
+    "quiz": {
+      "question": "私网出网高峰出现 ErrorPortAllocation，优先调查？",
+      "choices": [
+        "并发映射及目的地址集中程度",
+        "Redis 键 TTL",
+        "DNS 必然中毒"
+      ],
+      "answer": 0,
+      "explanation": "源端口分配失败提示 NAT 映射容量压力，仍需结合连接分布与其他证据。"
+    },
+    "sources": [
+      {
+        "title": "AWS NAT 原理",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-basics.html"
+      },
+      {
+        "title": "AWS NAT 指标",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/metrics-dimensions-nat-gateway.html"
+      }
+    ]
+  },
+  "cdn": {
+    "analogy": "CDN 像各地的分仓：已有商品直接交付，缺货才向总仓取货。",
+    "mechanism": [
+      {
+        "title": "定位边缘",
+        "explanation": "DNS 或调度系统将客户端导向边缘服务；浏览器与边缘建立连接。"
+      },
+      {
+        "title": "计算缓存键",
+        "explanation": "以请求路径与配置选定的查询、请求头、Cookie 等计算键，检查有效期及缓存策略。"
+      },
+      {
+        "title": "命中或回源",
+        "explanation": "命中从边缘直接返回；未命中向源站取回允许缓存的响应并按规则存放。CDN 的 WAF、TLS 和回源配置因产品而异。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "Origin",
+        "explanation": "回源目标，例如对象存储或负载均衡。"
+      },
+      {
+        "term": "Cache key",
+        "explanation": "决定请求是否共享缓存的字段集合。"
+      },
+      {
+        "term": "TTL/失效",
+        "explanation": "控制缓存有效期与主动清理行为。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "源站地址与协议",
+        "explanation": "如 HTTPS 源站域名及证书校验策略。"
+      },
+      {
+        "name": "缓存规则",
+        "explanation": "静态资源可按版本化 URL 缓存；权限敏感数据需避免不当共享。"
+      },
+      {
+        "name": "TTL/查询参数",
+        "explanation": "合理选择影响响应内容的字段并结合源站缓存头。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "源站内容已更改但边缘旧",
+        "check": "查看 TTL、缓存键及是否成功失效，再观察源站响应缓存头。"
+      },
+      {
+        "symptom": "命中率突然下降",
+        "check": "核查 URL 参数/头/Cookie 变化、TTL、缓存对象热度。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "CacheHitRate",
+        "unit": "%",
+        "meaning": "AWS CloudFront 对可缓存请求的命中比例，需按指标实际口径判断。"
+      },
+      {
+        "name": "OriginLatency",
+        "unit": "ms",
+        "meaning": "CloudFront 回源请求从接收至开始提供响应的用时。"
+      },
+      {
+        "name": "5xxErrorRate",
+        "unit": "%",
+        "meaning": "边缘返回 5xx 的比例，结合源站和边缘日志。"
+      }
+    ],
+    "misconception": "使用 CDN 不意味着所有请求均回源，也不能假定所有动态接口都应缓存。",
+    "quiz": {
+      "question": "两个不同用户访问同一订单 URL，会话私密内容是否应该共用缓存？",
+      "choices": [
+        "应该，只要路径相同",
+        "不能这样假设，需防止数据泄露",
+        "只需加长 TTL"
+      ],
+      "answer": 1,
+      "explanation": "缓存键和缓存许可必须正确体现身份及敏感响应；否则可能泄露数据。"
+    },
+    "sources": [
+      {
+        "title": "AWS CloudFront 缓存键",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/understanding-the-cache-key.html"
+      },
+      {
+        "title": "AWS CloudFront 指标",
+        "url": "https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/programming-cloudwatch-metrics.html"
+      }
+    ]
+  },
+  "az": {
+    "analogy": "可用区像同城的独立故障域：将服务部署到多个地点，减少一个地点故障造成的影响。",
+    "mechanism": [
+      {
+        "title": "选择故障域",
+        "explanation": "Region 包含多个 AZ；AZ 通常由隔离基础设施组成，具体范围看厂商。"
+      },
+      {
+        "title": "部署副本",
+        "explanation": "示例在 A/B 区各运行应用实例；数据库是否有跨区副本取决于部署配置。"
+      },
+      {
+        "title": "分发与切换",
+        "explanation": "通过健康检查、数据复制、故障切换机制减少单区故障影响，测试故障时是否仍有容量。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "Region",
+        "explanation": "云资源的地理区域。"
+      },
+      {
+        "term": "故障域",
+        "explanation": "可能共享一类故障影响的基础设施范围。"
+      },
+      {
+        "term": "跨区容灾",
+        "explanation": "故障切换、复制、状态一致性都需设计。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "AZ 布局",
+        "explanation": "选择应用与数据资源的部署位置，避免单一区瓶颈。"
+      },
+      {
+        "name": "跨 AZ 策略",
+        "explanation": "考虑延迟、费用和故障后剩余容量。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "单区访问异常",
+        "check": "按 AZ 维度对比目标健康、延迟与实例错误，核查平台服务健康状态。"
+      },
+      {
+        "symptom": "单区故障后整站异常",
+        "check": "检查跨区入口、剩余节点容量、数据复制及依赖是否也跨区。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "分 AZ 健康目标",
+        "unit": "个",
+        "meaning": "按区统计 ELB 后端健康数量；不是 AZ 本身的统一监控项。"
+      },
+      {
+        "name": "跨 AZ 延迟",
+        "unit": "ms",
+        "meaning": "应用或探针测量网络/服务时延。"
+      }
+    ],
+    "misconception": "AZ 不是 VPC 内的路由节点，也不是跨区域容灾的同义词。",
+    "quiz": {
+      "question": "应用分布 A/B 两区但数据库只在 A，A 故障一定不中断吗？",
+      "choices": [
+        "一定不中断",
+        "不能保证，数据库仍可能单点",
+        "DNS 自动复制数据库"
+      ],
+      "answer": 1,
+      "explanation": "跨区应用只是部分高可用，需要覆盖数据层和所有依赖。"
+    },
+    "sources": [
+      {
+        "title": "AWS Region 与 AZ",
+        "url": "https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions-availability-zones.html"
+      },
+      {
+        "title": "AWS VPC 规划",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-getting-started.html"
+      }
+    ]
+  },
+  "igw": {
+    "analogy": "IGW 像园区面向公网的出口连接，而非对每台服务器自动发放门牌。",
+    "mechanism": [
+      {
+        "title": "关联到网络",
+        "explanation": "AWS Internet Gateway 连接 VPC；有些厂商把公网出口能力封装在 EIP/NAT 等产品中，并无相同资源名。"
+      },
+      {
+        "title": "配置目的路由",
+        "explanation": "AWS 公网子网默认 IPv4 路由常指向 IGW；更具体前缀仍可优先。"
+      },
+      {
+        "title": "完成公网可达",
+        "explanation": "AWS IGW 对具有公网 IPv4 的实例提供地址映射，检查路由、公网 IP、安全规则和服务监听；IPv6 路径不按相同 IPv4 映射说明。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "IGW",
+        "explanation": "用于 VPC 公网通信的网关资源（以 AWS 为例）。"
+      },
+      {
+        "term": "公网路由",
+        "explanation": "目标向 IGW 指定，不代表安全策略允许。"
+      },
+      {
+        "term": "IPv4 映射",
+        "explanation": "公网 IPv4 与私网 IPv4 的映射，区别于私网共享 NAT 出口。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "VPC 关联",
+        "explanation": "确认 IGW 已附加至目标 VPC。"
+      },
+      {
+        "name": "子网路由",
+        "explanation": "按需配置目标 CIDR 与 IGW，避免扩大不必要公网开放。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "公网 IP 存在却不通",
+        "check": "检查 IGW 关联、子网路由、规则及服务。"
+      },
+      {
+        "symptom": "私网无公网 IP 不能直连互联网",
+        "check": "考虑采用公网 NAT 等适用出网架构而非只加 IGW 默认路由。"
+      }
+    ],
+    "metrics": [],
+    "misconception": "IGW 不是 HTTP 服务，通常无单独请求指标；用端点流量、可达性测试和日志观察链路。",
+    "quiz": {
+      "question": "私网 ECS 无公网 IPv4，仅把默认路由指向 IGW 即可 IPv4 上网吗？",
+      "choices": [
+        "是",
+        "不够；还需适合的公网映射或 NAT 方案",
+        "重启 DNS 后可以"
+      ],
+      "answer": 1,
+      "explanation": "AWS IPv4 公网连接需要公网地址等条件；其他厂商配置依产品。"
+    },
+    "sources": [
+      {
+        "title": "AWS Internet Gateway",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html"
+      },
+      {
+        "title": "AWS VPC 工作方式",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/how-it-works.html"
+      }
+    ]
+  },
+  "acl": {
+    "analogy": "网络 ACL 像小区围墙两侧的独立检查站，出入都需要匹配各自规则。",
+    "mechanism": [
+      {
+        "title": "子网级作用",
+        "explanation": "AWS 网络 ACL 按子网关联，主要判定进出子网的流量；同子网流量不一定经过该边界。"
+      },
+      {
+        "title": "按顺序匹配",
+        "explanation": "AWS 按规则号从小到大首次匹配得出允许或拒绝，无匹配则默认拒绝。"
+      },
+      {
+        "title": "单独回程",
+        "explanation": "ACL 无状态，响应仍需匹配反方向规则；例如客户端临时端口范围要与真实连接方向和系统配置核对。"
+      }
+    ],
+    "keywords": [
+      {
+        "term": "无状态",
+        "explanation": "不会自动因原请求获准而放行响应。"
+      },
+      {
+        "term": "规则号",
+        "explanation": "AWS 规则优先级由数字顺序决定，不同厂商可能不同。"
+      },
+      {
+        "term": "临时端口",
+        "explanation": "客户端通常从配置范围选源端口，响应以其为目的端口。"
+      }
+    ],
+    "configs": [
+      {
+        "name": "入站/出站规则",
+        "explanation": "分别指定源/目的、协议端口与允许/拒绝。"
+      },
+      {
+        "name": "规则优先级",
+        "explanation": "确保更具体例外和广泛规则顺序符合意图。"
+      }
+    ],
+    "diagnostics": [
+      {
+        "symptom": "请求能发出但连接超时",
+        "check": "对照双向报文与入/出规则，尤其客户端临时端口范围。"
+      },
+      {
+        "symptom": "子网所有实例突然不通",
+        "check": "回溯 ACL 关联与规则变更；谨慎区分 ACL 与安全组。"
+      }
+    ],
+    "metrics": [
+      {
+        "name": "REJECT 流数量",
+        "unit": "条/统计窗口",
+        "meaning": "以流日志统计为线索，不能仅此确认是 ACL 拒绝。"
+      }
+    ],
+    "misconception": "ACL 与状态型安全组的作用范围、回程机制不同，不能简单把相同规则复制过去。",
+    "quiz": {
+      "question": "AWS ACL 入站允许 TCP 443，出站回程被拒绝，连接会怎样？",
+      "choices": [
+        "必然成功",
+        "可能因响应被拒绝而超时",
+        "安全组自动修改 ACL"
+      ],
+      "answer": 1,
+      "explanation": "ACL 无状态，需要单独允许返回流量。"
+    },
+    "sources": [
+      {
+        "title": "AWS 网络 ACL",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/vpc-network-acls.html"
+      },
+      {
+        "title": "AWS 流日志实例",
+        "url": "https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-records-examples.html"
+      }
+    ]
+  }
+}

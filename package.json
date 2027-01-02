@@ -3,8 +3,9 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
-    "preview": "vite preview"
+    "build": "npm run check:principles && vite build",
+    "preview": "vite preview",
+    "check:principles": "node scripts/check-principles.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
