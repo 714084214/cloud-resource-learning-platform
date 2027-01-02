@@ -2,6 +2,7 @@
 
 [在线学习](https://714084214.github.io/cloud-resource-learning-platform/)。React + TypeScript + Vite，无后端，不连接真实云资源。
 
+- 知识检索：从实际资源库、原理实验目录与关键词词典即时查找，按类型筛选；点击结果进入对应学习位置，返回时保留搜索词。搜索不要求知道资源对应的章节。
 - 资源原理动画：37 个资源各自拥有内部组件图、状态变化、带方向的业务/控制/检查/中断信号、至少两种情境和易混淆资源对比。固定详情可快速预览，主区域支持逐步、自动播放、暂停、重置与资源切换。示例不是实际云端运行或真实测量。
 - 综合业务实战：在一个虚构企业电商场景中组织全部 37 类资源，在 11 个情境中按条件播放业务请求、异步任务、运维监控等流转；点击节点和指标查看含义、单位、示例基线、异常症状及只读排查、恢复思路。9 种故障模拟会改变实际演示路径或中断，并显示虚构故障窗口指标对照；恢复按钮仅重置教学状态。控制面、数据面、遥测和存储关系分别标注，不假定每次请求经过全部资源。
 - 首屏 3D 云架构：直接打开为可旋转、拖动和缩放的 CSS 3D 空间模型（非 WebGL），可随时切换 2D 俯视；点击场景资源联动右侧手册。完整 37 项资源仍通过课程目录和资源总览查看。
@@ -17,7 +18,7 @@
 
 ## 技术原理实验
 
-从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只显示一个课程分类和一个活跃实验，按网络架构、网络协议与路由、DBA 数据库原理、操作系统、编程语言运行机制、分布式、指标与可观测性及回顾检验组织。包含立体云架构、CIDR 位运算与最长前缀匹配、RIP/OSPF 路由收敛、BGP 路由策略、DHCP/ARP/ICMP 与应用连通性、TCP 确认与重传、负载均衡策略、InnoDB 索引查找、PostgreSQL SQL 执行计划、事务隔离与行锁及物理流复制、InnoDB 写入/两阶段提交/崩溃恢复、DELETE/undo/redo/binlog/purge、MongoDB 文档/索引/副本、数据压缩与重写空间、虚拟地址转换与缺页、CPU 调度、JVM 可达性回收、CPython 引用计数与 Go 追踪回收对照、Pod 就绪与调谐、Kubernetes Service/Ingress 网络、Nginx 事件循环与代理请求、Prometheus Counter/rate/标签基数、消息重投与幂等、自测和词典。资源详情先给出简明解释与类比，再按需展开机制、关键词和排障；测试答题与原来的全站词典/练习相互独立。所有数据为教学模拟，无云或数据库连接。全站练习含 52 题和 44 条词典解释，另有各资源 37 个专项自测。
+从学习首页「动手拆解技术原理」，或 ELB、RDS、Kubernetes、消息队列等资源详情的「关联实验」进入。一次只显示一个课程分类和一个活跃实验，按网络架构、网络协议与路由、DBA 数据库原理、操作系统、编程语言运行机制、分布式、指标与可观测性及回顾检验组织。包含立体云架构、CIDR 位运算与最长前缀匹配、RIP/OSPF 路由收敛、BGP 路由策略、DHCP/ARP/ICMP 与应用连通性、TCP 确认与重传、负载均衡策略、InnoDB 索引查找、PostgreSQL SQL 执行计划、事务隔离与行锁及物理流复制、InnoDB 写入/两阶段提交/崩溃恢复、DELETE/undo/redo/binlog/purge、MongoDB 文档/索引/副本、Oracle 实例恢复与归档、Elasticsearch 倒排索引与刷新、数据压缩与重写空间、虚拟地址转换与缺页、CPU 调度、JVM 可达性回收、CPython 引用计数与 Go 追踪回收对照、Docker 镜像层与写时复制、Pod 就绪与调谐、Kubernetes Service/Ingress 网络、Nginx 事件循环与代理请求、Prometheus Counter/rate/标签基数、消息重投与幂等、Kafka 消费分区与位点、自测和词典。资源详情先给出简明解释与类比，再按需展开机制、关键词和排障；测试答题与原来的全站词典/练习相互独立。所有数据为教学模拟，无云或数据库连接。全站练习含 56 题和 48 条词典解释，另有各资源 37 个专项自测。
 
 教学交互参考 [IES WWC 的学习实践指南](https://ies.ed.gov/ncee/wwc/PracticeGuide/1)（图文结合、交替示例与练习、主动回忆）与 [VisuAlgo](https://visualgo.net/en)（可控可重放的可视化示例）；本项目的案例、界面和数据模型独立实现。
 
@@ -25,4 +26,4 @@
 使用 Node 22：`npm ci`、`npm run dev`。构建：`npm run build`（自动校验资源原理、企业情境及动画数据）。单独检查：`npm run check:principles`、`npm run check:enterprise`、`npm run check:animations`。访问终端输出的地址（部署基路径为 /cloud-resource-learning-platform/）。
 
 ## 验证
-GitHub Actions 在构建预览和部署后的正式 Pages 用 Chrome 测试 1440px、720px 和 390px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。CI 安装 Ubuntu Noto CJK 以校验实际中文渲染，页面使用本机中文字体回退，不依赖外部字体 CDN。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。
+GitHub Actions 在构建预览和部署后的正式 Pages 用 Chrome 测试 1440px、720px 和 390px：37 个资源、跨章节详情切换、标签布局、请求分支、播放与十种故障。CI 构建阶段安装 Ubuntu Noto CJK，并通过短期字体测试 artifact 供正式站复用 以校验实际中文渲染，页面使用本机中文字体回退，不依赖外部字体 CDN。截图保存于 visual-checks artifact。本地可运行 `npm run preview` 后执行 `CHROME_BIN=chromium node scripts/browser-smoke.mjs`。可将已部署 URL 作为脚本参数，并用 ARTIFACT_DIR 指定截图目录。

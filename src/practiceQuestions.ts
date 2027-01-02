@@ -721,5 +721,61 @@ export const practiceQuestions: PracticeQuestion[] = [
     "explanation": "事件循环可在等待 I/O 时维护状态并处理其他就绪事件；实际 CPU 密集或阻塞操作仍可能影响 Worker。",
     "difficulty": "基础",
     "source": "https://nginx.org/en/docs/beginners_guide.html"
+  },
+  {
+    "id": "ora-redo-undo",
+    "topic": "WAL 与空间",
+    "prompt": "Oracle 实例崩溃，数据文件已有未提交的块变更。恢复时哪种理解正确？",
+    "choices": [
+      "先用 redo 恢复必要块变化，再用 undo 撤销未提交事务",
+      "只读取已写数据页，未提交项自然消失",
+      "删掉所有 online redo 后重启"
+    ],
+    "answer": 0,
+    "explanation": "Oracle 实例恢复将 redo 重放，再根据事务状态用 undo 回滚未提交改变。数据文件状态不代表提交状态。",
+    "difficulty": "进阶",
+    "source": "https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/oracle-database-instance.html"
+  },
+  {
+    "id": "es-refresh-visibility",
+    "topic": "数据库索引与事务",
+    "prompt": "Elasticsearch 成功索引一条文档，但立刻搜索未找到。哪种原因可能成立？",
+    "choices": [
+      "数据库一定损坏",
+      "搜索视图还没 refresh",
+      "文档只能通过 Redis 读取"
+    ],
+    "answer": 1,
+    "explanation": "Elasticsearch 搜索是近实时机制，成功索引与刷新后可搜索不必同时发生。",
+    "difficulty": "基础",
+    "source": "https://www.elastic.co/docs/manage-data/data-store/near-real-time-search"
+  },
+  {
+    "id": "kafka-offset-retry",
+    "topic": "消息队列",
+    "prompt": "消费者已写入业务数据，但提交下一位点前崩溃。恢复后可能发生什么？",
+    "choices": [
+      "原记录一定永久删除",
+      "分区一定转为空",
+      "按已提交位点恢复，可能重复处理同一条记录"
+    ],
+    "answer": 2,
+    "explanation": "业务副作用与位点提交存在故障窗口。至少一次语义下需要幂等或适当协调。",
+    "difficulty": "进阶",
+    "source": "https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+  },
+  {
+    "id": "docker-copy-up-isolate",
+    "topic": "Kubernetes",
+    "prompt": "容器 A、B 共用一个只读镜像。A 修改镜像中已有的文件，B 通常会看到什么？",
+    "choices": [
+      "B 继续读自身视图的原始文件",
+      "B 立即读到 A 的修改",
+      "整个共享镜像被覆盖"
+    ],
+    "answer": 0,
+    "explanation": "OverlayFS 示例中 A 的更改发生在 A 独立可写层，B 的文件视图不因此改变。",
+    "difficulty": "基础",
+    "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/"
   }
 ];

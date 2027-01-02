@@ -1,4 +1,8 @@
 export const labGuides=[
+{id:'oracle',mode:'tech',title:'Oracle 一致读与实例恢复',tag:'SCN / undo / redo / LGWR / 归档',resources:['rds','backup','disk']},
+{id:'elasticsearch',mode:'tech',title:'Elasticsearch 倒排索引与刷新',tag:'Lucene / token / segment / refresh',resources:['es','app','disk','logs']},
+{id:'kafka',mode:'tech',title:'Kafka 分区与消费位点',tag:'partition / offset / consumer group',resources:['mq','app','disk']},
+{id:'docker-layers',mode:'tech',title:'Docker 镜像层与写时复制',tag:'overlayfs / image / volume / copy-up',resources:['container','k8s','ecs1','ecs2','disk']},
 {id:'innodb-write',mode:'tech',title:'InnoDB 写入、日志与崩溃恢复',tag:'Buffer Pool / redo / binlog 两阶段',resources:['rds','disk','backup','app']},
 {id:'mongo',mode:'tech',title:'MongoDB 文档、索引与复制',tag:'索引扫描 / 更新 / 副本延迟',resources:['dds','app','disk','backup']},
 {id:'prometheus',mode:'tech',title:'Prometheus 指标如何计算？',tag:'counter / gauge / rate / 基数',resources:['prom','cloudmon','grafana','app','alerts']},
@@ -36,4 +40,4 @@ export const labGuides=[
 {id:'redis-dict',mode:'observe',title:'Redis 查找与删除',tag:'哈希 / 碰撞 / 字典 entry',resources:['redis','app']},
 ] as const;
 export type LabId=typeof labGuides[number]['id'];
-export const searchAliases:Record<string,string>={route:'路由 rip ospf bgp 距离向量 链路状态 最长前缀 as path',rds:'mysql postgresql pg oracle 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq'};
+export const searchAliases:Record<string,string>={route:'路由 rip ospf bgp 距离向量 链路状态 最长前缀 as path',rds:'mysql postgresql pg oracle scn fra data guard rac 关系数据库 数据库 事务 sql 执行计划 explain 压缩 purge undo redo binlog',dds:'mongodb mongo 文档 nosql',redis:'cache 缓存 内存数据库 编码 压缩',elb:'lb load balancer 负载均衡',ecs1:'主机 虚拟机 vm server',ecs2:'主机 虚拟机 vm server',prom:'prometheus exporter vmagent victoria metrics 时序 指标 抓取',cloudmon:'指标 监控 exporter vmagent victoriametrics vm',grafana:'dashboard 大盘 自建前端',nat:'网关 snat dnat 出网',sg:'security group 防火墙 端口',acl:'access control list 访问控制',disk:'磁盘 存储 块设备',obs:'对象存储 s3 bucket 桶',k8s:'kubernetes kubernetes k8s 容器编排',dns:'域名 解析',eip:'公网ip 弹性ip',backup:'备份 恢复 pitr',logs:'日志 loki',mq:'消息队列 kafka rabbitmq 分区 位点 offset consumer group',es:'elasticsearch elasticsearch lucene 倒排索引 搜索 引擎 refresh segment',container:'docker container 容器 镜像 overlayfs copy-up 写时复制'};

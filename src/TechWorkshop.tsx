@@ -2,6 +2,10 @@ import React,{lazy,Suspense,useEffect,useState} from 'react';
 import {labGuides,type LabId} from './learningNavigation';
 import './tech-workshop.css';
 const modules={
+  'oracle':lazy(()=>import('./OracleLearningLab')),
+  'elasticsearch':lazy(()=>import('./ElasticSearchLearningLab')),
+  'kafka':lazy(()=>import('./KafkaLearningLab')),
+  'docker-layers':lazy(()=>import('./DockerLayersLearningLab')),
   'innodb-write':lazy(()=>import('./InnoDBWriteLearningLab')),
   'mongo':lazy(()=>import('./MongoLearningLab')),
   'prometheus':lazy(()=>import('./PrometheusLearningLab')),
@@ -31,10 +35,10 @@ const modules={
 const groups=[
 {id:'network',title:'网络与云架构',ids:['cloud-3d','cidr','load-balancing','nginx-internals']},
 {id:'protocols',title:'网络协议与路由',ids:['network-protocols','interior-routing','bgp','tcp-steps']},
-{id:'dba',title:'DBA 数据库原理',ids:['sql-execution','index-path','transaction','replication','innodb-write','innodb-delete','mongo','compression']},
+{id:'dba',title:'DBA 数据库原理',ids:['sql-execution','index-path','transaction','replication','innodb-write','innodb-delete','mongo','oracle','elasticsearch','compression']},
 {id:'os',title:'操作系统',ids:['memory','scheduling']},
 {id:'language',title:'编程语言运行机制',ids:['language-gc','jvm-gc']},
-{id:'distributed',title:'分布式系统',ids:['pod-control','k8s-networking','mq-delivery']},
+{id:'distributed',title:'分布式系统',ids:['docker-layers','pod-control','k8s-networking','mq-delivery','kafka']},
 {id:'observability',title:'指标与可观测性',ids:['prometheus']},
 {id:'review',title:'回顾与检验',ids:['practice']},
 ] as const;

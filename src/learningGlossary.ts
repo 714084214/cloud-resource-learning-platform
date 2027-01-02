@@ -391,5 +391,41 @@ export const learningGlossary: GlossaryTerm[] = [
     "detail": "Master 管理配置与 Worker 生命周期；Worker 可在某上游 I/O 等待间隙处理其他就绪连接。HTTP location 决定静态文件、直接响应或代理等处理路径。真实阻塞任务、CPU 与模块行为可能影响延迟。",
     "misconception": "一个连接并不等于一个专属 Worker 或线程，ELB 与 Nginx 可以组合但不是同一资源。",
     "source": "https://nginx.org/en/docs/beginners_guide.html"
+  },
+  {
+    "id": "oracle-instance-recovery",
+    "term": "Oracle 实例恢复 / SCN",
+    "topic": "WAL 与空间",
+    "brief": "根据 redo 将数据库推进到一致的恢复状态，并撤销未提交事务。",
+    "detail": "实例崩溃后先根据 online redo 重做必要的块变更（包括对 undo 的变更），再用 undo 撤销未提交事务。SCN 是数据库逻辑顺序标识；检查点记录恢复起始位置等信息。提交时日志可先持久化，数据页由 DBWR 后续写出。",
+    "misconception": "实例恢复不等于介质恢复。数据文件丢失通常需备份及可用 redo；不能将 redo/归档当成可任意删除的缓存。",
+    "source": "https://docs.oracle.com/en/database/oracle/oracle-database/19/cncpt/oracle-database-instance.html"
+  },
+  {
+    "id": "es-refresh",
+    "term": "Elasticsearch Refresh / Segment",
+    "topic": "数据库索引与事务",
+    "brief": "让新索引操作进入可供搜索的段视图。",
+    "detail": "写入后数据在刷新前可能无法通过搜索看到。Refresh 使新增变更对搜索可见；合并段与持久化提交是不同机制。刷新策略影响可见延迟、索引和查询成本。",
+    "misconception": "Refresh 不是事务提交、备份或立即释放磁盘；正常写入成功不保证同一时刻搜索已经命中。",
+    "source": "https://www.elastic.co/docs/manage-data/data-store/near-real-time-search"
+  },
+  {
+    "id": "kafka-offset",
+    "term": "Kafka Offset / Consumer Group",
+    "topic": "消息队列",
+    "brief": "Offset 标识分区内记录位置；组位点记录消费进度。",
+    "detail": "一个消费组内通常由一个消费者处理某个分区，但一个消费者可负责多个分区。提交下一消费位置用于重启恢复；分区内顺序与跨分区全局顺序不同。",
+    "misconception": "先处理再提交位点仍可能因故障重复处理，业务需要幂等；提交位点也不等同于从日志删除消息。",
+    "source": "https://kafka.apache.org/40/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+  },
+  {
+    "id": "docker-copy-up",
+    "term": "Docker OverlayFS / Copy-up",
+    "topic": "Kubernetes",
+    "brief": "容器首次修改只读镜像层文件时，复制到容器可写层再修改。",
+    "detail": "多个容器可共享只读镜像层，各自拥有独立可写层。OverlayFS 以 merged 视图展示层叠结果；容器删除后其可写层数据通常消失。独立 volume 可保留应用数据。",
+    "misconception": "删除容器中的镜像层文件不等于修改共享镜像；volume 与容器可写层生命周期也不同。",
+    "source": "https://docs.docker.com/engine/storage/drivers/overlayfs-driver/"
   }
 ];

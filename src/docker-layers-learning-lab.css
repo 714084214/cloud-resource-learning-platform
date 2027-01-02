@@ -1,0 +1,19 @@
+.docker-lab{color:#172940;background:#f6f9fc;border:1px solid #cbddeb;border-radius:14px;padding:clamp(10px,2vw,20px);min-width:0;text-align:left;line-height:1.55;overflow-wrap:anywhere}
+.docker-lab h3,.docker-lab h4,.docker-lab p{margin:0 0 .5rem}.docker-lab-head>small{color:#126174;font-weight:750}
+.docker-lab h3{font-size:1.18rem}.docker-lab h4{font-size:.96rem;color:#16456a}.docker-lab p,.docker-lab details{font-size:.87rem}
+.docker-lab button{width:auto;max-width:100%;min-width:0;min-height:36px;border:1px solid #91abc3;border-radius:7px;background:white;color:#193f60;padding:6px 9px;font:inherit;font-size:.84rem;margin:0;cursor:pointer}
+.docker-lab button:disabled{opacity:.55;cursor:default}.docker-lab button[aria-pressed=true]{background:#dcecff;border:2px solid #286ea8}
+.docker-lab-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
+.docker-lab :is(button,summary,a):focus-visible{outline:3px solid #d48c21;outline-offset:2px}
+.docker-lab-image{padding:10px;border:1px solid #bed2e8;border-radius:10px;background:white;min-width:0}.docker-lab-manifest{font-size:.8rem;background:#dceafd;padding:6px;border-radius:6px;margin-bottom:6px}
+.docker-lab-stack{display:grid;gap:4px}.docker-lab-stack>div{border:1px solid #abd0e9;border-radius:5px;background:#e4f1fb;padding:6px;font-size:.82rem}.docker-lab-stack>div:nth-child(2){background:#eef3f8}.docker-lab-stack>div:nth-child(3){background:#eef0f5}
+.docker-lab-fork{margin:7px 0;color:#416686;text-align:center;font-size:.83rem;font-weight:750}
+.docker-lab-containers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:8px}
+.docker-lab-container{min-width:0;border:1px solid #bdcfe0;background:white;border-radius:9px;padding:8px}.docker-lab-container.docker-lab-picked{border:2px solid #2a77af}.docker-lab-container[data-exists=no]{background:#e7edf1}
+.docker-lab-upper,.docker-lab-view,.docker-lab-mount{padding:7px;border-radius:7px;margin-top:7px;font-size:.81rem}
+.docker-lab-upper{border:1px solid #83c1a5;background:#e2f4e7}.docker-lab-upper[data-upper-kind=whiteout]{background:#fff0d7;border-color:#d7a265}.docker-lab-upper p,.docker-lab-view p{margin:4px 0}
+.docker-lab-view{border:1px solid #ccdbea;background:#edf4fc}.docker-lab-view small,.docker-lab-image small{font-size:.76rem;color:#355772}
+.docker-lab-mount,.docker-lab-vol{background:#eae3fa;border:1px solid #b8a4dc;border-radius:7px;color:#49396b;padding:8px}.docker-lab-vol{margin:9px 0;font-size:.85rem}
+.docker-lab-note{margin:9px 0;border-left:4px solid #2875a8;background:#e6f3ff;padding:10px;border-radius:5px;font-size:.9rem}
+.docker-lab-quiz{margin:10px 0;padding:9px;background:#fff9e8;border:1px solid #e4d09b;border-radius:8px}
+.docker-lab details{margin-top:10px}.docker-lab summary{font-weight:700;cursor:pointer}.docker-lab details p{margin-top:7px}.docker-lab a{color:#155d98;text-decoration:underline}
