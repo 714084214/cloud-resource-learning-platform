@@ -1,4 +1,5 @@
 export const labGuides=[
+{id:'ingress-path',mode:'network',title:'公网入口条件链路',tag:'DNS / CDN / WAF / TLS',resources:['user','dns','cdn','waf','eip','elb','ecs1']},
 {id:'topology',mode:'network',title:'VPC 与网络连通',tag:'边界 / 路由 / 安全组',resources:['vpc','az','subnet','route','sg','nat','igw','acl','firewall','eip','elb','ecs1','ecs2']},
 {id:'bandwidth',mode:'network',title:'带宽与流量',tag:'估算传输时间',resources:['eip','elb','nat','vpc','obs','cdn']},
 {id:'network-quiz',mode:'network',title:'网络小练习',tag:'三道连接与转发题',resources:['vpc','sg','elb','redis']},
